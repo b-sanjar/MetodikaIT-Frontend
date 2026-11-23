@@ -461,7 +461,14 @@ export function setJournalCell(
   classId: string,
   studentId: string,
   date: string,
-  patch: { grade?: number | null; attendance?: Attendance; needsWork?: boolean; note?: string },
+  patch: {
+    grade?: number | null
+    attendance?: Attendance
+    needsWork?: boolean
+    note?: string
+    columnId?: string
+    lessonId?: string
+  },
 ): Promise<{ entry: JournalEntry; student: Student }> {
   return request<{ entry: JournalEntry; student: Student }>('/api/journal/cell', {
     method: 'PUT',

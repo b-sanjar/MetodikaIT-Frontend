@@ -44,6 +44,8 @@ interface CellTarget {
   studentId: string
   studentName: string
   date: string
+  columnId?: string
+  lessonId?: string
   lessonTitle: string
   entry?: JournalEntry
 }
@@ -192,11 +194,15 @@ export default function JournalPage() {
     })
   }, [data, lessonsById, activeQuarter])
 
-  // Entry lookup map for quick cell rendering
+  // Entry lookup map for quick cell rendering (supports multiple lessons on the same date)
   const entryMap = useMemo(() => {
     const map = new Map<string, JournalEntry>()
     if (data?.journal) {
       for (const j of data.journal) {
+        if (j.columnId) {
+          map.set(`${j.studentId}:${j.columnId}`, j)
+        }
+        // Fallback mapping by date for legacy records
         map.set(`${j.studentId}:${j.date}`, j)
       }
     }
@@ -208,14 +214,12 @@ export default function JournalPage() {
     const map = new Map<string, { avg: string; count: number; sum: number }>()
     if (!data?.students || !quarterColumns.length) return map
 
-    const validDates = new Set(quarterColumns.map((c) => c.date))
-
     for (const s of data.students) {
       let sum = 0
       let count = 0
       for (const col of quarterColumns) {
-        const j = entryMap.get(`${s.id}:${col.date}`)
-        if (j && validDates.has(j.date) && j.grade != null) {
+        const j = entryMap.get(`${s.id}:${col.id}`) || entryMap.get(`${s.id}:${col.date}`)
+        if (j && j.grade != null) {
           sum += j.grade
           count++
         }
@@ -261,10 +265,12 @@ export default function JournalPage() {
     const targetNote = cellNote.trim()
 
     const optimisticEntry: JournalEntry = {
-      id: cell.entry?.id || `temp-${cell.studentId}-${cell.date}`,
+      id: cell.entry?.id || (cell.columnId ? `temp-${cell.studentId}-${cell.columnId}` : `temp-${cell.studentId}-${cell.date}`),
       classId: activeClass.id,
       studentId: cell.studentId,
       date: cell.date,
+      columnId: cell.columnId,
+      lessonId: cell.lessonId,
       grade: targetGrade,
       attendance: cellAttendance,
       needsWork: cellNeedsWork,
@@ -274,9 +280,12 @@ export default function JournalPage() {
     // 1. Immediately update UI state with 0ms perceived latency
     setData((prev) => {
       if (!prev) return prev
-      const filtered = prev.journal.filter(
-        (j) => !(j.studentId === cell.studentId && j.date === cell.date)
-      )
+      const filtered = prev.journal.filter((j) => {
+        if (cell.columnId && j.columnId) {
+          return !(j.studentId === cell.studentId && j.columnId === cell.columnId)
+        }
+        return !(j.studentId === cell.studentId && j.date === cell.date)
+      })
       return { ...prev, journal: [...filtered, optimisticEntry] }
     })
 
@@ -290,21 +299,29 @@ export default function JournalPage() {
       attendance: cellAttendance,
       needsWork: cellNeedsWork,
       note: targetNote,
+      columnId: currentCell.columnId,
+      lessonId: currentCell.lessonId,
     }).then(({ entry }) => {
       setData((prev) => {
         if (!prev) return prev
-        const filtered = prev.journal.filter(
-          (j) => !(j.studentId === entry.studentId && j.date === entry.date)
-        )
+        const filtered = prev.journal.filter((j) => {
+          if (entry.columnId && j.columnId) {
+            return !(j.studentId === entry.studentId && j.columnId === entry.columnId)
+          }
+          return !(j.studentId === entry.studentId && j.date === entry.date)
+        })
         return { ...prev, journal: [...filtered, entry] }
       })
     }).catch((err) => {
       // Revert if error occurs
       setData((prev) => {
         if (!prev) return prev
-        const filtered = prev.journal.filter(
-          (j) => !(j.studentId === currentCell.studentId && j.date === currentCell.date)
-        )
+        const filtered = prev.journal.filter((j) => {
+          if (currentCell.columnId && j.columnId) {
+            return !(j.studentId === currentCell.studentId && j.columnId === currentCell.columnId)
+          }
+          return !(j.studentId === currentCell.studentId && j.date === currentCell.date)
+        })
         return { ...prev, journal: currentCell.entry ? [...filtered, currentCell.entry] : filtered }
       })
       alert(`Xatolik: Bahoni saqlashda uzilish yuz berdi: ${err instanceof Error ? err.message : 'Server bilan aloqa yo‘q'}`)
@@ -352,9 +369,11 @@ export default function JournalPage() {
         const filteredJournal = prev.journal.filter((j) => !existingEntryIds.has(j.id))
         return {
           ...prev,
-          columns: [...prev.columns.filter((c) => c.id !== column.id), column].sort((a, b) =>
-            a.date.localeCompare(b.date),
-          ),
+          columns: [...prev.columns.filter((c) => c.id !== column.id), column].sort((a, b) => {
+            const d = a.date.localeCompare(b.date)
+            if (d !== 0) return d
+            return a.id.localeCompare(b.id)
+          }),
           journal: [...filteredJournal, ...newEntries],
         }
       })
@@ -723,7 +742,7 @@ export default function JournalPage() {
 
                         {/* Lesson Cells */}
                         {quarterColumns.map((col) => {
-                          const entry = entryMap.get(`${s.id}:${col.date}`)
+                          const entry = entryMap.get(`${s.id}:${col.id}`) || entryMap.get(`${s.id}:${col.date}`)
                           const hasIssue = entry?.needsWork
                           const lesson = lessonsById.get(col.lessonId)
                           const isControl = isControlLesson(col, lesson)
@@ -742,6 +761,8 @@ export default function JournalPage() {
                                     studentId: s.id,
                                     studentName: s.name,
                                     date: col.date,
+                                    columnId: col.id,
+                                    lessonId: col.lessonId,
                                     lessonTitle: lessonTitle(col.lessonId),
                                     entry,
                                   })

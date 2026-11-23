@@ -178,6 +178,8 @@ export interface JournalEntry {
   studentId: string
   classId: string
   date: string
+  columnId?: string
+  lessonId?: string
   grade: number | null
   attendance: Attendance
   needsWork?: boolean
