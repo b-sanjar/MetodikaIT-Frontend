@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   Copy,
   History,
   KeyRound,
@@ -22,6 +21,9 @@ import {
 } from 'lucide-react'
 import * as api from '../services/api'
 import { useTheme } from '../context/ThemeContext'
+import { useQuarter } from '../context/QuarterContext'
+import { useFetch } from '../hooks/useFetch'
+import { currentSchoolYear } from '../utils/schoolYear'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
@@ -29,7 +31,6 @@ import Chip from '../components/Chip'
 import StudentQuarterChart from '../components/StudentQuarterChart'
 import { Input, Select } from '../components/Field'
 import { ErrorState, Spinner } from '../components/States'
-import type { JournalEntry } from '../types'
 import { cn } from '../utils/cn'
 import { formatDateShort } from '../utils/format'
 import type {
@@ -176,31 +177,14 @@ export default function ParentPortalPage() {
     return entry?.position ?? null
   }, [board, student])
 
-  const parentEntries: JournalEntry[] = useMemo(() => {
-    if (!student) return []
-    const entries: JournalEntry[] = []
-    for (const ev of student.recentEvents || []) {
-      let grade: number | null = null
-      if (ev.reason.includes('«5»')) grade = 5
-      else if (ev.reason.includes('«4»')) grade = 4
-      else if (ev.reason.includes('«3»')) grade = 3
-      else if (ev.reason.includes('«2»')) grade = 2
-      entries.push({
-        id: ev.id,
-        studentId: student.id,
-        classId: student.classId,
-        date: ev.date,
-        grade,
-        attendance: ev.reason.includes('Sababli')
-          ? 'sababli'
-          : ev.reason.includes('Sababsiz') || ev.reason.includes('kelmadi')
-            ? 'sababsiz'
-            : 'keldi',
-        note: ev.reason,
-      })
-    }
-    return entries
-  }, [student])
+  // Grades of one school year at a time, loaded when the tab is opened.
+  const { quarter } = useQuarter()
+  const [schoolYear, setSchoolYear] = useState(currentSchoolYear)
+  const showGrades = Boolean(student) && activeTab === 'baholar'
+  const yearReport = useFetch(
+    () => (showGrades ? api.getPublicYear(schoolYear) : Promise.resolve(null)),
+    [student?.id, schoolYear, showGrades],
+  )
 
   return (
     <div className="app-bg isolate min-h-screen text-gray-900 dark:text-gray-100 selection:bg-primary-500/30">
@@ -655,117 +639,16 @@ export default function ParentPortalPage() {
 
             {/* TAB 2: BAHOLAR VA DAVOMAT */}
             {activeTab === 'baholar' && (
-              <div className="space-y-6 animate-fade-in">
-                {/* Attendance Summary Banner */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <Card className="p-4 text-center">
-                    <p className="text-xs text-gray-400 mb-1">Davomat darajasi</p>
-                    <p className="font-display text-3xl font-extrabold text-emerald-500 tabular-nums">
-                      {student.attendance.ratePercent}%
-                    </p>
-                  </Card>
-
-                  <Card className="p-4 text-center">
-                    <p className="text-xs text-gray-400 mb-1">Jami darslar</p>
-                    <p className="font-display text-2xl font-bold text-gray-900 dark:text-white tabular-nums">
-                      {student.attendance.totalLessons}
-                    </p>
-                  </Card>
-
-                  <Card className="p-4 text-center">
-                    <p className="text-xs text-gray-400 mb-1">Qatnashdi (Keldi)</p>
-                    <p className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums flex items-center justify-center gap-1">
-                      <CheckCircle2 size={18} />
-                      {student.attendance.present}
-                    </p>
-                  </Card>
-
-                  <Card className="p-4 text-center">
-                    <p className="text-xs text-gray-400 mb-1">Qoldirdi (Kelmadi)</p>
-                    <p className="font-display text-2xl font-bold text-red-500 tabular-nums flex items-center justify-center gap-1">
-                      <XCircle size={18} />
-                      {student.attendance.absent}
-                    </p>
-                  </Card>
-                </div>
-
-                {/* Quarterly Visual Progress Chart (Requirement 8) */}
-                <StudentQuarterChart
-                  entries={parentEntries}
-                  studentName={student.name}
-                />
-
-                {/* Subject Grades Cards */}
-                <div className="space-y-3">
-                  <h3 className="font-display text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <BookOpen size={18} className="text-primary-500" />
-                    Fanlar kesimidagi ko‘rsatkichlar va baholar
-                  </h3>
-
-                  {student.subjectStats.length === 0 ? (
-                    <Card className="p-6 text-center text-sm text-gray-400">
-                      Hali elektron jurnalda baholar qayd etilmagan
-                    </Card>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {student.subjectStats.map((sub) => (
-                        <Card key={sub.subjectId} className="p-4 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2.5">
-                              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-500/10 text-primary-600 dark:bg-primary-400/10 dark:text-primary-400">
-                                <BookOpen size={18} />
-                              </span>
-                              <div>
-                                <h4 className="font-semibold text-gray-900 dark:text-white">{sub.subjectName}</h4>
-                                <p className="text-xs text-gray-400">To‘plangan ball: {sub.totalPoints}</p>
-                              </div>
-                            </div>
-
-                            {sub.averageGrade !== null && (
-                              <div className="text-right">
-                                <span className="font-display text-xl font-bold text-amber-500 tabular-nums">
-                                  {sub.averageGrade}
-                                </span>
-                                <p className="text-[10px] text-gray-400">O‘rtacha baho</p>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Grades badges list */}
-                          <div>
-                            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
-                              Jurnal baholari:
-                            </p>
-                            {sub.grades.length === 0 ? (
-                              <span className="text-xs text-gray-400">Baholar yo‘q</span>
-                            ) : (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {sub.grades.map((grade, idx) => (
-                                  <span
-                                    key={idx}
-                                    className={cn(
-                                      'flex h-7 w-7 items-center justify-center rounded-md font-bold text-xs shadow-xs',
-                                      grade === 5
-                                        ? 'bg-emerald-500 text-white'
-                                        : grade === 4
-                                          ? 'bg-blue-500 text-white'
-                                          : grade === 3
-                                            ? 'bg-amber-500 text-white'
-                                            : 'bg-red-500 text-white',
-                                    )}
-                                  >
-                                    {grade}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <StudentQuarterChart
+                className="animate-fade-in"
+                report={yearReport.data}
+                loading={yearReport.loading}
+                error={yearReport.error}
+                onRetry={yearReport.reload}
+                schoolYear={schoolYear}
+                onYearChange={setSchoolYear}
+                defaultQuarter={quarter}
+              />
             )}
 
             {/* TAB 3: BALLAR TARIXI */}

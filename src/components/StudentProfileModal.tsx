@@ -2,11 +2,8 @@ import { useMemo, useState } from 'react'
 import {
   ArrowRightLeft,
   Award,
-  BookOpen,
-  CalendarCheck,
   Check,
   Copy,
-  Flame,
   GraduationCap,
   History,
   Link2,
@@ -19,10 +16,11 @@ import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
 import { useCountUp } from '../hooks/useCountUp'
 import { useAuth } from '../context/AuthContext'
+import { useQuarter } from '../context/QuarterContext'
+import { currentSchoolYear } from '../utils/schoolYear'
 import Avatar from './Avatar'
 import Button from './Button'
 import Modal from './Modal'
-import { ErrorState, Spinner } from './States'
 import StudentQuarterChart from './StudentQuarterChart'
 import {
   computeStats,
@@ -68,20 +66,25 @@ export default function StudentProfileModal({
 
   const activeStudent = currentStudent || student
 
-  const { data, loading, error, reload } = useFetch(
-    () =>
-      activeStudent
-        ? Promise.all([api.getStudentJournal(activeStudent.id), api.getPointsHistory(activeStudent.id)])
-        : Promise.resolve(null),
+  const { quarter } = useQuarter()
+  const [schoolYear, setSchoolYear] = useState(currentSchoolYear)
+  const year = useFetch(
+    () => (activeStudent ? api.getStudentYear(activeStudent.id, schoolYear) : Promise.resolve(null)),
+    [activeStudent?.id, schoolYear],
+  )
+  const historyQuery = useFetch(
+    () => (activeStudent ? api.getPointsHistory(activeStudent.id) : Promise.resolve(null)),
     [activeStudent?.id],
   )
+  const { loading, error } = historyQuery
 
   const points = useCountUp(activeStudent?.points ?? 0)
   const [copiedPin, setCopiedPin] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
 
-  const stats = useMemo(() => computeStats(data?.[0] ?? []), [data])
-  const history = data?.[1] ?? []
+  // Journal statistics and achievements count the school year shown, never earlier years.
+  const stats = useMemo(() => computeStats(year.data?.entries ?? []), [year.data])
+  const history = historyQuery.data ?? []
 
   if (!activeStudent) return null
 
@@ -320,82 +323,15 @@ export default function StudentProfileModal({
 
           {/* RIGHT COLUMN: 4 KEY METRICS & QUARTERLY CHART */}
           <div className="lg:col-span-8 flex flex-col gap-5">
-            {loading ? (
-              <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-xs dark:border-edge dark:bg-surface-2">
-                <Spinner label="O‘quvchi ma’lumotlari yuklanmoqda..." />
-              </div>
-            ) : error ? (
-              <ErrorState message={error} onRetry={reload} />
-            ) : (
-              <>
-                {/* 4 Stats Cards Grid */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {[
-                    {
-                      icon: BookOpen,
-                      label: 'O‘tilgan darslar',
-                      value: String(stats.totalLessons),
-                      desc: 'Jami baholangan',
-                      tone: 'text-primary-600 bg-primary-500/10 dark:text-primary-400 dark:bg-primary-500/20',
-                      border: 'border-primary-500/20',
-                    },
-                    {
-                      icon: Star,
-                      label: '«5» baholar soni',
-                      value: String(stats.grade5),
-                      desc: `${stats.grade4} ta «4» baho`,
-                      tone: 'text-amber-600 bg-amber-500/10 dark:text-amber-400 dark:bg-amber-500/20',
-                      border: 'border-amber-500/20',
-                    },
-                    {
-                      icon: CalendarCheck,
-                      label: 'Umumiy davomat',
-                      value: `${stats.attendancePct}%`,
-                      desc: stats.missed > 0 ? `${stats.excused} sb / ${stats.unexcused} sbs` : 'Kechikish yo‘q',
-                      tone: 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-400 dark:bg-emerald-500/20',
-                      border: 'border-emerald-500/20',
-                    },
-                    {
-                      icon: Flame,
-                      label: 'Eng uzun seriya',
-                      value: `${stats.bestStreak} dars`,
-                      desc: 'Uzluksiz faollik',
-                      tone: 'text-orange-600 bg-orange-500/10 dark:text-orange-400 dark:bg-orange-500/20',
-                      border: 'border-orange-500/20',
-                    },
-                  ].map((s) => (
-                    <div
-                      key={s.label}
-                      className={cn(
-                        'flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs transition-transform hover:-translate-y-0.5 dark:bg-surface-2',
-                        s.border,
-                      )}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className={cn('flex h-9 w-9 items-center justify-center rounded-xl shadow-xs', s.tone)}>
-                          <s.icon size={18} />
-                        </span>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{s.desc}</span>
-                      </div>
-                      <div className="mt-3">
-                        <p className="font-display text-2xl font-black text-gray-900 tabular-nums dark:text-white leading-tight">
-                          {s.value}
-                        </p>
-                        <p className="mt-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400">{s.label}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Quarterly Visual Progress Chart (Now rendered in wide desktop container) */}
-                <div className="rounded-2xl border border-gray-200/80 bg-white p-1 shadow-xs dark:border-edge dark:bg-surface-2 overflow-hidden">
-                  <StudentQuarterChart
-                    entries={data?.[0] ?? []}
-                    studentName={activeStudent.name}
-                  />
-                </div>
-              </>
-            )}
+            <StudentQuarterChart
+              report={year.data}
+              loading={year.loading}
+              error={year.error}
+              onRetry={year.reload}
+              schoolYear={schoolYear}
+              onYearChange={setSchoolYear}
+              defaultQuarter={quarter}
+            />
           </div>
         </div>
 

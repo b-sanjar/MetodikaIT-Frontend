@@ -6,6 +6,7 @@ import type {
   Attendance,
   BadgeDef,
   ClassGroup,
+  ClassYearGrades,
   GradeSummary,
   JournalBoard,
   JournalColumn,
@@ -22,6 +23,7 @@ import type {
   QuarterInfo,
   SessionUser,
   Student,
+  StudentYearReport,
   Subject,
   Teacher,
 } from '../types'
@@ -395,8 +397,12 @@ export function getPointsHistory(studentId: string, limit = 20): Promise<PointsE
 }
 
 /** All journal entries of one student across every class, ordered by date. */
-export function getStudentJournal(studentId: string): Promise<JournalEntry[]> {
-  return request<JournalEntry[]>(`/api/students/${studentId}/journal`)
+export function getStudentYear(studentId: string, schoolYear: number): Promise<StudentYearReport> {
+  return request<StudentYearReport>(`/api/students/${encodeURIComponent(studentId)}/year?year=${schoolYear}`)
+}
+
+export function getClassYear(classId: string, schoolYear: number): Promise<ClassYearGrades> {
+  return request<ClassYearGrades>(`/api/journal/year?classId=${encodeURIComponent(classId)}&year=${schoolYear}`)
 }
 
 export function getLeaderboard(
@@ -520,6 +526,10 @@ export function getPublicMeta(): Promise<PublicMeta> {
 /** The child of the verified parent (see verifyParentCode). */
 export function getPublicStudent(): Promise<PublicStudentData> {
   return request<PublicStudentData>('/api/public/student')
+}
+
+export function getPublicYear(schoolYear: number): Promise<StudentYearReport> {
+  return request<StudentYearReport>(`/api/public/year?year=${schoolYear}`)
 }
 
 export function getPublicLeaderboard(params: {

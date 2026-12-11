@@ -1,4 +1,4 @@
-import { AlertCircle, Check, Clock3, Crown, FileCheck, Pencil, Trash2, X } from 'lucide-react'
+import { AlertCircle, Check, Clock3, Crown, FileCheck, Pencil, Trash2, UserPen, X } from 'lucide-react'
 import Avatar from '../Avatar'
 import type { JournalColumn, JournalEntry, Student } from '../../types'
 import { cn } from '../../utils/cn'
@@ -17,6 +17,8 @@ interface Props {
   onDeleteColumn: (column: JournalColumn) => void
   onStudent: (student: Student) => void
   onQuarterGrade: (student: Student) => void
+  /** Given for admins: renaming, moving or deleting a student from the journal. */
+  onEditStudent?: (student: Student) => void
 }
 
 function cellLabel(entry: JournalEntry | undefined, canGrade: boolean): string {
@@ -50,6 +52,7 @@ export default function JournalGrid({
   onDeleteColumn,
   onStudent,
   onQuarterGrade,
+  onEditStudent,
 }: Props) {
   return (
     <div className="max-h-[calc(100vh-12rem)] overflow-auto overscroll-x-contain">
@@ -118,6 +121,7 @@ export default function JournalGrid({
             return (
               <tr key={s.id} className="group">
                 <td className="sticky left-0 z-10 border-r border-b border-gray-200 bg-white px-3 py-2 group-hover:bg-primary-50 sm:px-4 dark:border-edge dark:bg-[#161a23] dark:group-hover:bg-[#1f2535]">
+                  <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => onStudent(s)}
@@ -133,6 +137,8 @@ export default function JournalGrid({
                       <Crown size={13} className="shrink-0 fill-amber-400 text-amber-500" aria-label="Sinf sardori" />
                     )}
                   </button>
+                  {onEditStudent && <StudentEditButton student={s} onEdit={onEditStudent} />}
+                  </div>
                 </td>
 
                 {columns.map((col) => {
@@ -221,5 +227,19 @@ export default function JournalGrid({
         </tbody>
       </table>
     </div>
+  )
+}
+
+export function StudentEditButton({ student, onEdit }: { student: Student; onEdit: (s: Student) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onEdit(student)}
+      aria-label={`${student.name}ni tahrirlash yoki o‘chirish`}
+      title="Tahrirlash yoki o‘chirish"
+      className="shrink-0 rounded p-1 text-gray-400 transition-opacity hover:bg-gray-100 hover:text-gray-700 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 dark:hover:bg-surface-3 dark:hover:text-gray-200"
+    >
+      <UserPen size={14} />
+    </button>
   )
 }

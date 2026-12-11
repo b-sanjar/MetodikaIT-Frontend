@@ -69,16 +69,6 @@ export interface PublicStudentRank {
   total: number
 }
 
-export interface PublicStudentSubjectStat {
-  subjectId: string
-  subjectName: string
-  color?: string
-  icon?: string
-  grades: number[]
-  averageGrade: number | null
-  totalPoints: number
-}
-
 export interface PublicStudentRecentEvent {
   id: string
   date: string
@@ -103,14 +93,6 @@ export interface PublicStudentData {
     parallel: PublicStudentRank
     class: PublicStudentRank
   }
-  attendance: {
-    totalLessons: number
-    present: number
-    absent: number
-    late: number
-    ratePercent: number
-  }
-  subjectStats: PublicStudentSubjectStat[]
   recentEvents: PublicStudentRecentEvent[]
 }
 
@@ -251,4 +233,45 @@ export interface GradeSummary {
   grade: number
   lessonCount: number
   readyCount: number
+}
+
+/** A journal cell with its lesson's quarter, type and subject. */
+export interface YearEntry extends JournalEntry {
+  quarter: number
+  lessonType: string
+  subjectId: string
+  lessonTitle: string
+}
+
+export interface QuarterSummary {
+  quarter: number
+  computed: { grade: number; average: number; count: number } | null
+  /** The teacher's own grade, replacing the computed one. */
+  override: number | null
+  grade: number | null
+}
+
+export interface SubjectYearGrades {
+  subjectId: string
+  subjectName: string
+  quarters: QuarterSummary[]
+  /** Average of the quarter grades so far; null until a quarter has a grade. */
+  year: { grade: number; average: number; quarters: number } | null
+}
+
+/** One student's school year (GET /api/students/:id/year, /api/public/year). */
+export interface StudentYearReport {
+  studentId: string
+  schoolYear: number
+  schoolYears: number[]
+  entries: YearEntry[]
+  grades: SubjectYearGrades[]
+}
+
+/** Quarter and annual grades of a class (GET /api/journal/year). */
+export interface ClassYearGrades {
+  classId: string
+  schoolYear: number
+  students: Student[]
+  grades: Record<string, SubjectYearGrades[]>
 }

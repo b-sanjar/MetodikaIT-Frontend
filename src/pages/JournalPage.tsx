@@ -10,7 +10,9 @@ import { currentSchoolYear, schoolYearLabel } from '../utils/schoolYear'
 import Button from '../components/Button'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import StudentEditModal from '../components/StudentEditModal'
 import StudentProfileModal from '../components/StudentProfileModal'
+import YearGradesTable from '../components/journal/YearGradesTable'
 import CellEditor, { type CellTarget, type CellValues } from '../components/journal/CellEditor'
 import JournalGrid from '../components/journal/JournalGrid'
 import type { StudentQuarterGrade } from '../components/journal/grades'
@@ -56,6 +58,9 @@ export default function JournalPage() {
   // The journal always opens on the current school year; earlier years are read-only.
   const [schoolYear, setSchoolYear] = useState(currentSchoolYear)
   const isPastYear = schoolYear !== currentSchoolYear()
+  // "Yillik": the quarter and annual grades of the whole school year instead of one quarter's lessons.
+  const [yearView, setYearView] = useState(false)
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null)
 
   const [cell, setCell] = useState<CellTarget | null>(null)
   const [lessonForm, setLessonForm] = useState<{ column?: JournalColumn } | null>(null)
@@ -89,6 +94,16 @@ export default function JournalPage() {
 
   const board = useJournalBoard(activeClass?.id, quarter, schoolYear)
   const data = board.data
+  const yearGrades = useFetch(
+    () => (yearView && activeClass ? api.getClassYear(activeClass.id, schoolYear) : Promise.resolve(null)),
+    [yearView, activeClass?.id, schoolYear],
+  )
+
+  const refreshAfterStudentChange = () => {
+    invalidateBoards()
+    board.reload()
+    if (yearView) yearGrades.reload()
+  }
 
   // Once this class is on screen, load the teacher's other classes so switching is instant.
   const boardReady = data !== null
@@ -337,7 +352,7 @@ export default function JournalPage() {
                   aria-label="Fan"
                   value={activeSubject}
                   onChange={(e) => selectSubject(e.target.value)}
-                  className="h-9 w-auto min-w-40"
+                  className="h-9 w-auto! min-w-40"
                 >
                   {subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -351,7 +366,7 @@ export default function JournalPage() {
                   aria-label="O‘quv yili"
                   value={schoolYear}
                   onChange={(e) => setSchoolYear(Number(e.target.value))}
-                  className="h-9 w-auto"
+                  className="h-9 w-auto!"
                 >
                   {data.schoolYears.map((y) => (
                     <option key={y} value={y}>
@@ -365,11 +380,14 @@ export default function JournalPage() {
                   <button
                     key={name}
                     type="button"
-                    onClick={() => setQuarter(i + 1)}
-                    aria-pressed={quarter === i + 1}
+                    onClick={() => {
+                      setQuarter(i + 1)
+                      setYearView(false)
+                    }}
+                    aria-pressed={!yearView && quarter === i + 1}
                     className={cn(
                       'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
-                      quarter === i + 1
+                      !yearView && quarter === i + 1
                         ? 'bg-white text-gray-900 shadow-sm dark:bg-surface dark:text-white'
                         : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
                     )}
@@ -377,6 +395,19 @@ export default function JournalPage() {
                     {name}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setYearView(true)}
+                  aria-pressed={yearView}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
+                    yearView
+                      ? 'bg-white text-gray-900 shadow-sm dark:bg-surface dark:text-white'
+                      : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
+                  )}
+                >
+                  Yillik
+                </button>
               </div>
             </div>
           </div>
@@ -445,25 +476,49 @@ export default function JournalPage() {
             <EmptyState title="Bu sinfda o‘quvchi yo‘q" hint="«O‘quvchilar» bo‘limida sinfga o‘quvchi qo‘shing." />
           ) : (
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-edge dark:bg-[#161a23]">
-              {columns.length === 0 && otherColumns.length > 0 && (
-                <p className="border-b border-gray-200 px-4 py-2.5 text-sm text-gray-600 dark:border-edge dark:text-gray-300">
-                  Bu chorakda sinfda hali dars o‘tilmagan. Boshqa sinfdan ko‘chib kelgan o‘quvchilarning u yerdagi baholari
-                  chorak bahosida hisobga olingan.
-                </p>
-              )}
-              {columns.length === 0 && otherColumns.length === 0 ? (
-                <EmptyState
-                  title={isPastYear ? `${schoolYearLabel(schoolYear)} o‘quv yilining ${quarter}-choragida dars o‘tilmagan` : `${quarter}-chorakda hali dars o‘tilmagan`}
-                  hint="Dars ochilganda barcha o‘quvchilar jadvalda paydo bo‘ladi."
-                  action={
-                    canGrade && (
-                      <Button onClick={openLessonForm}>
-                        <CalendarPlus size={16} /> Dars o‘tish
-                      </Button>
-                    )
-                  }
-                />
+              {yearView ? (
+                yearGrades.loading && !yearGrades.data ? (
+                  <Spinner label="Yillik baholar hisoblanmoqda…" />
+                ) : yearGrades.error || !yearGrades.data ? (
+                  <ErrorState message={yearGrades.error ?? 'Yillik baholarni yuklab bo‘lmadi'} onRetry={yearGrades.reload} />
+                ) : (
+                  <>
+                    <p className="border-b border-gray-200 px-4 py-2.5 text-xs text-gray-600 dark:border-edge dark:text-gray-300">
+                      {schoolYearLabel(schoolYear)} o‘quv yili. Yillik baho — shu vaqtgacha chiqqan chorak baholarining
+                      o‘rtachasi. Chorak nomini bosib, o‘sha chorak jurnalini oching.
+                    </p>
+                    <YearGradesTable
+                      students={yearGrades.data.students}
+                      grades={yearGrades.data.grades}
+                      subjectId={activeSubject}
+                      leaderId={activeClass?.leaderId}
+                      onQuarter={(q) => {
+                        setQuarter(q)
+                        setYearView(false)
+                      }}
+                      onStudent={setInspect}
+                      onEditStudent={isAdmin ? setEditingStudent : undefined}
+                    />
+                  </>
+                )
               ) : (
+                <>
+                {columns.length === 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 text-sm text-gray-600 dark:border-edge dark:text-gray-300">
+                    <p>
+                      {isPastYear
+                        ? `${schoolYearLabel(schoolYear)} o‘quv yilining ${quarter}-choragida dars o‘tilmagan.`
+                        : `${quarter}-chorakda hali dars o‘tilmagan.`}
+                      {otherColumns.length > 0 &&
+                        ' Boshqa sinfdan ko‘chib kelgan o‘quvchilarning u yerdagi baholari chorak bahosida hisobga olingan.'}
+                    </p>
+                    {canGrade && (
+                      <Button size="sm" onClick={openLessonForm}>
+                        <CalendarPlus size={14} /> Dars o‘tish
+                      </Button>
+                    )}
+                  </div>
+                )}
                 <JournalGrid
                   students={data.students}
                   columns={columns}
@@ -489,7 +544,9 @@ export default function JournalPage() {
                   }}
                   onStudent={setInspect}
                   onQuarterGrade={setQuarterGradeFor}
+                  onEditStudent={isAdmin ? setEditingStudent : undefined}
                 />
+                </>
               )}
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-gray-200 px-4 py-2.5 text-xs text-gray-600 dark:border-edge dark:text-gray-400">
@@ -608,9 +665,22 @@ export default function JournalPage() {
           classLabel={classLabel}
           badgeDefs={badgeDefs}
           onClose={() => setInspect(null)}
-          onStudentUpdated={() => {
-            invalidateBoards()
-            board.reload()
+          onStudentUpdated={refreshAfterStudentChange}
+        />
+      )}
+
+      {editingStudent && (
+        <StudentEditModal
+          student={editingStudent}
+          classes={classesQuery.data ?? []}
+          onClose={() => setEditingStudent(null)}
+          onSaved={() => {
+            setEditingStudent(null)
+            refreshAfterStudentChange()
+          }}
+          onDeleted={() => {
+            setEditingStudent(null)
+            refreshAfterStudentChange()
           }}
         />
       )}
