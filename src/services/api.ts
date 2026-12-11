@@ -39,7 +39,9 @@ function resolveBaseUrl(): string {
 const BASE_URL: string = resolveBaseUrl()
 const TOKEN_KEY = 'mit:token'
 const PARENT_TOKEN_KEY = 'mit:parent_token'
-const PARENT_CODE_KEY = 'mit:parent_code'
+// Older builds stored the PIN itself; it is only cleared now.
+const LEGACY_PARENT_CODE_KEY = 'mit:parent_code'
+localStorage.removeItem(LEGACY_PARENT_CODE_KEY)
 
 export function hasToken(): boolean {
   return Boolean(localStorage.getItem(TOKEN_KEY))
@@ -101,10 +103,10 @@ async function request<T>(path: string, options: RequestInit = {}, retries = 2):
     return inFlightGets.get(path) as Promise<T>
   }
 
-  const userToken = localStorage.getItem(TOKEN_KEY)
-  const parentToken = localStorage.getItem(PARENT_TOKEN_KEY)
-  const parentCode = localStorage.getItem(PARENT_CODE_KEY)
-  const activeToken = userToken || parentToken
+  // The parent portal acts as the verified parent even when a teacher is signed in on the same browser.
+  const parentToken = path.startsWith('/api/public/') ? localStorage.getItem(PARENT_TOKEN_KEY) : null
+  const activeToken = parentToken || localStorage.getItem(TOKEN_KEY)
+  const activeKey = parentToken ? PARENT_TOKEN_KEY : TOKEN_KEY
 
   const reqPromise = (async () => {
     let lastError: any = null
@@ -117,7 +119,6 @@ async function request<T>(path: string, options: RequestInit = {}, retries = 2):
           headers: {
             'Content-Type': 'application/json',
             ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
-            ...(parentCode ? { 'X-Parent-Code': parentCode } : {}),
             ...options.headers,
           },
         })
@@ -126,10 +127,7 @@ async function request<T>(path: string, options: RequestInit = {}, retries = 2):
         notifyServerStatus(false)
 
         // Expired/invalid token — drop it
-        if (res.status === 401) {
-          if (userToken) localStorage.removeItem(TOKEN_KEY)
-          if (parentToken) localStorage.removeItem(PARENT_TOKEN_KEY)
-        }
+        if (res.status === 401 && activeToken) localStorage.removeItem(activeKey)
         if (res.status === 204) return null as T
         const data = await res.json().catch(() => null)
         if (!res.ok) {
@@ -356,7 +354,8 @@ export function getStudents(classId?: string): Promise<Student[]> {
   return request<Student[]>(`/api/students${classId ? `?classId=${classId}` : ''}`)
 }
 
-export function saveStudent(data: Omit<Student, 'id'> & { id?: string }): Promise<Student> {
+/** Points and badges are never sent: they change only through the journal and addPoints. */
+export function saveStudent(data: Pick<Student, 'name' | 'classId'> & { id?: string }): Promise<Student> {
   const { id, ...fields } = data
   const body = JSON.stringify(fields)
   return id
@@ -482,8 +481,9 @@ export function getPublicMeta(): Promise<PublicMeta> {
   return request<PublicMeta>('/api/public/meta')
 }
 
-export function getPublicStudent(code: string): Promise<PublicStudentData> {
-  return request<PublicStudentData>(`/api/public/student?code=${encodeURIComponent(code)}`)
+/** The child of the verified parent (see verifyParentCode). */
+export function getPublicStudent(): Promise<PublicStudentData> {
+  return request<PublicStudentData>('/api/public/student')
 }
 
 export function getPublicLeaderboard(params: {
@@ -509,18 +509,14 @@ export async function verifyParentCode(code: string): Promise<{ token: string; s
     method: 'POST',
     body: JSON.stringify({ code: code.trim() }),
   })
-  if (res && res.token) {
-    localStorage.setItem(PARENT_TOKEN_KEY, res.token)
-    localStorage.setItem(PARENT_CODE_KEY, code.trim())
-  }
+  if (res?.token) localStorage.setItem(PARENT_TOKEN_KEY, res.token)
   return res
 }
 
 export function logoutParent(): void {
   localStorage.removeItem(PARENT_TOKEN_KEY)
-  localStorage.removeItem(PARENT_CODE_KEY)
 }
 
-export function getParentCode(): string | null {
-  return localStorage.getItem(PARENT_CODE_KEY)
+export function hasParentSession(): boolean {
+  return Boolean(localStorage.getItem(PARENT_TOKEN_KEY))
 }

@@ -116,7 +116,6 @@ export interface PublicStudentData {
 export interface PublicLeaderboardEntry {
   studentId: string
   name: string
-  code: string
   classId: string
   className: string
   grade: number

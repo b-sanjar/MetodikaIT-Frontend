@@ -31,6 +31,7 @@ import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import { formatDateShort, todayISO } from '../utils/format'
 import { cn } from '../utils/cn'
+import { cellPoints } from '../utils/points'
 import type { Attendance, BadgeDef, JournalColumn, JournalEntry, Lesson, Student } from '../types'
 
 const GRADE_TONES: Record<number, string> = {
@@ -393,12 +394,19 @@ export default function JournalPage() {
     setDeletingColError(null)
     try {
       await api.deleteJournalColumn(deletingCol.id)
+      const pointsBack = new Map<string, number>()
+      for (const j of data?.journal ?? []) {
+        if (j.columnId === deletingCol.id) pointsBack.set(j.studentId, cellPoints(j.grade, j.attendance))
+      }
       setData((prev) => {
         if (!prev) return prev
         return {
           ...prev,
           columns: prev.columns.filter((c) => c.id !== deletingCol.id),
-          journal: prev.journal.filter((j) => j.date !== deletingCol.date),
+          journal: prev.journal.filter((j) => j.columnId !== deletingCol.id),
+          students: prev.students.map((s) =>
+            pointsBack.has(s.id) ? { ...s, points: s.points - pointsBack.get(s.id)! } : s,
+          ),
         }
       })
       setDeletingCol(null)

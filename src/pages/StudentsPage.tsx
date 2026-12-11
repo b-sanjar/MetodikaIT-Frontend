@@ -81,14 +81,7 @@ export default function StudentsPage() {
     setSaving(true)
     setActionError(null)
     try {
-      const existing = form.id ? data.students.find((s) => s.id === form.id) : undefined
-      const saved = await api.saveStudent({
-        id: form.id,
-        name: form.name.trim(),
-        classId: form.classId,
-        points: existing?.points ?? 0,
-        badges: existing?.badges ?? [],
-      })
+      const saved = await api.saveStudent({ id: form.id, name: form.name.trim(), classId: form.classId })
       setData((prev) => ({
         ...prev,
         students: form.id

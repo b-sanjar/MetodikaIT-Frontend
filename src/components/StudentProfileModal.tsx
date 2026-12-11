@@ -102,8 +102,6 @@ export default function StudentProfileModal({
         id: activeStudent.id,
         name: activeStudent.name,
         classId: selectedNewClassId,
-        points: activeStudent.points,
-        badges: activeStudent.badges,
       })
       setCurrentStudent(updated)
       onStudentUpdated?.(updated)

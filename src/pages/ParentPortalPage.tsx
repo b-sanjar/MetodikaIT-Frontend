@@ -59,11 +59,10 @@ export default function ParentPortalPage() {
   const { theme, toggle } = useTheme()
 
   const urlCode = searchParams.get('code') || ''
-  const storedCode = api.getParentCode() || ''
-  const [pinInput, setPinInput] = useState(urlCode || storedCode)
+  const [pinInput, setPinInput] = useState(urlCode)
 
   const [student, setStudent] = useState<PublicStudentData | null>(null)
-  const [loadingVerify, setLoadingVerify] = useState(false)
+  const [loadingVerify, setLoadingVerify] = useState(() => Boolean(urlCode) || api.hasParentSession())
   const [verifyError, setVerifyError] = useState<string | null>(null)
 
   const [meta, setMeta] = useState<PublicMeta | null>(null)
@@ -79,28 +78,24 @@ export default function ParentPortalPage() {
 
   const [copied, setCopied] = useState(false)
 
-  // 1. Initial verification if code is available in URL or Storage
+  // 1. A shared link (?code=) is verified once and then removed from the address bar;
+  //    otherwise a saved parent session is resumed.
   useEffect(() => {
-    const codeToTry = urlCode || storedCode
-    if (codeToTry.trim() && !student) {
-      setLoadingVerify(true)
-      setVerifyError(null)
-
-      api
-        .verifyParentCode(codeToTry.trim())
-        .then(({ student: data }) => {
-          setStudent(data)
-          setPinInput(data.code)
-        })
-        .catch((err) => {
-          setVerifyError(err instanceof Error ? err.message : 'Kiritilgan PIN-kod noto‘g‘ri')
-          api.logoutParent()
-        })
-        .finally(() => {
-          setLoadingVerify(false)
-        })
-    }
-  }, [urlCode, storedCode, student])
+    if (!urlCode && !api.hasParentSession()) return
+    setSearchParams({}, { replace: true })
+    const load = urlCode ? api.verifyParentCode(urlCode).then((r) => r.student) : api.getPublicStudent()
+    load
+      .then((data) => {
+        setStudent(data)
+        setPinInput(data.code)
+      })
+      .catch((err) => {
+        api.logoutParent()
+        if (urlCode) setVerifyError(err instanceof Error ? err.message : 'Kiritilgan PIN-kod noto‘g‘ri')
+      })
+      .finally(() => setLoadingVerify(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the URL the page was opened with
+  }, [])
 
   // 2. Load metadata once verified
   useEffect(() => {
@@ -149,10 +144,7 @@ export default function ParentPortalPage() {
 
     api
       .verifyParentCode(clean)
-      .then(({ student: data }) => {
-        setStudent(data)
-        setSearchParams({ code: data.code }, { replace: true })
-      })
+      .then(({ student: data }) => setStudent(data))
       .catch((err) => {
         setStudent(null)
         setVerifyError(err instanceof Error ? err.message : 'Bunday PIN-kodli o‘quvchi topilmadi')
@@ -168,7 +160,6 @@ export default function ParentPortalPage() {
     setStudent(null)
     setPinInput('')
     setVerifyError(null)
-    setSearchParams({}, { replace: true })
   }
 
   const handleCopyLink = () => {
@@ -181,7 +172,7 @@ export default function ParentPortalPage() {
 
   const childPositionInBoard = useMemo(() => {
     if (!student) return null
-    const entry = board.find((b) => b.studentId === student.id || b.code === student.code)
+    const entry = board.find((b) => b.studentId === student.id)
     return entry?.position ?? null
   }, [board, student])
 
@@ -591,7 +582,7 @@ export default function ParentPortalPage() {
                       </thead>
                       <tbody>
                         {board.map((item) => {
-                          const isChild = item.studentId === student.id || item.code === student.code
+                          const isChild = item.studentId === student.id
 
                           return (
                             <tr
