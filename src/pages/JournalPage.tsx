@@ -6,6 +6,7 @@ import { useFetch } from '../hooks/useFetch'
 import { invalidateBoards, prefetchBoard, updateBoard, useJournalBoard } from '../hooks/useJournalBoard'
 import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
+import { currentSchoolYear, schoolYearLabel } from '../utils/schoolYear'
 import Button from '../components/Button'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
@@ -52,6 +53,9 @@ export default function JournalPage() {
 
   const [classId, setClassId] = useState(() => localStorage.getItem(CLASS_KEY) || '')
   const [subjectId, setSubjectId] = useState(() => localStorage.getItem(SUBJECT_KEY) ?? '')
+  // The journal always opens on the current school year; earlier years are read-only.
+  const [schoolYear, setSchoolYear] = useState(currentSchoolYear)
+  const isPastYear = schoolYear !== currentSchoolYear()
 
   const [cell, setCell] = useState<CellTarget | null>(null)
   const [lessonForm, setLessonForm] = useState<{ column?: JournalColumn } | null>(null)
@@ -83,21 +87,22 @@ export default function JournalPage() {
   const activeClass = availableClasses.find((c) => c.id === classId) ?? availableClasses[0]
   const classLabel = activeClass ? `${activeClass.grade}-«${activeClass.letter}»` : ''
 
-  const board = useJournalBoard(activeClass?.id, quarter)
+  const board = useJournalBoard(activeClass?.id, quarter, schoolYear)
   const data = board.data
 
   // Once this class is on screen, load the teacher's other classes so switching is instant.
   const boardReady = data !== null
   useEffect(() => {
     if (!boardReady) return
-    availableClasses.slice(0, PREFETCH_LIMIT).forEach((c) => prefetchBoard(c.id, quarter))
-  }, [boardReady, availableClasses, quarter])
+    availableClasses.slice(0, PREFETCH_LIMIT).forEach((c) => prefetchBoard(c.id, quarter, schoolYear))
+  }, [boardReady, availableClasses, quarter, schoolYear])
 
   const canGrade =
-    isAdmin ||
-    (user?.role === 'teacher' &&
-      !!activeClass &&
-      (activeClass.teacherId === user.id || activeClass.tutorId === user.id || (user.classIds || []).includes(activeClass.id)))
+    !isPastYear &&
+    (isAdmin ||
+      (user?.role === 'teacher' &&
+        !!activeClass &&
+        (activeClass.teacherId === user.id || activeClass.tutorId === user.id || (user.classIds || []).includes(activeClass.id))))
   const canManageLeader = isAdmin || (user?.role === 'teacher' && activeClass?.teacherId === user.id)
 
   // Subjects taught in this grade; a teacher sees their own when they teach any of them here.
@@ -253,7 +258,7 @@ export default function JournalPage() {
     if (!quarterGradeFor) return
     const key = board.key
     const student = quarterGradeFor
-    const saved = await api.setQuarterGrade(student.id, activeSubject, quarter, grade)
+    const saved = await api.setQuarterGrade(student.id, activeSubject, quarter, schoolYear, grade)
     updateBoard(key, (b) => ({
       ...b,
       quarterGrades: [
@@ -341,6 +346,20 @@ export default function JournalPage() {
                   ))}
                 </Select>
               )}
+              {data && data.schoolYears.length > 1 && (
+                <Select
+                  aria-label="O‘quv yili"
+                  value={schoolYear}
+                  onChange={(e) => setSchoolYear(Number(e.target.value))}
+                  className="h-9 w-auto"
+                >
+                  {data.schoolYears.map((y) => (
+                    <option key={y} value={y}>
+                      {schoolYearLabel(y)} o‘quv yili
+                    </option>
+                  ))}
+                </Select>
+              )}
               <div className="flex rounded-lg bg-gray-100 p-0.5 dark:bg-surface-2" role="group" aria-label="Chorak">
                 {QUARTER_NAMES.map((name, i) => (
                   <button
@@ -393,6 +412,21 @@ export default function JournalPage() {
             </div>
           )}
 
+          {isPastYear && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              <span>
+                {schoolYearLabel(schoolYear)} o‘quv yili jurnali — faqat ko‘rish uchun.
+              </span>
+              <button
+                type="button"
+                onClick={() => setSchoolYear(currentSchoolYear())}
+                className="font-semibold underline-offset-2 hover:underline"
+              >
+                Joriy o‘quv yiliga qaytish
+              </button>
+            </div>
+          )}
+
           {saveError && (
             <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
@@ -419,7 +453,7 @@ export default function JournalPage() {
               )}
               {columns.length === 0 && otherColumns.length === 0 ? (
                 <EmptyState
-                  title={`${quarter}-chorakda hali dars o‘tilmagan`}
+                  title={isPastYear ? `${schoolYearLabel(schoolYear)} o‘quv yilining ${quarter}-choragida dars o‘tilmagan` : `${quarter}-chorakda hali dars o‘tilmagan`}
                   hint="Dars ochilganda barcha o‘quvchilar jadvalda paydo bo‘ladi."
                   action={
                     canGrade && (

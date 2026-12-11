@@ -172,7 +172,8 @@ async function request<T>(path: string, options: RequestInit = {}, retries = 2):
 
   if (isGet) {
     inFlightGets.set(path, reqPromise)
-    reqPromise.finally(() => inFlightGets.delete(path))
+    const forget = () => inFlightGets.delete(path)
+    reqPromise.then(forget, forget)
   }
 
   return reqPromise
@@ -449,8 +450,10 @@ export function deleteJournalColumn(columnId: string): Promise<{ message: string
 }
 
 /** One class's journal for one quarter: students, lessons held, cells and quarter grades. */
-export function getJournalBoard(classId: string, quarter: number): Promise<JournalBoard> {
-  return request<JournalBoard>(`/api/journal/board?classId=${encodeURIComponent(classId)}&quarter=${quarter}`)
+export function getJournalBoard(classId: string, quarter: number, schoolYear: number): Promise<JournalBoard> {
+  return request<JournalBoard>(
+    `/api/journal/board?classId=${encodeURIComponent(classId)}&quarter=${quarter}&year=${schoolYear}`,
+  )
 }
 
 /** `grade: null` drops the teacher's grade so the computed one applies again. */
@@ -458,11 +461,12 @@ export function setQuarterGrade(
   studentId: string,
   subjectId: string,
   quarter: number,
+  schoolYear: number,
   grade: number | null,
 ): Promise<QuarterGradeOverride | null> {
   return request<QuarterGradeOverride | null>('/api/journal/quarter-grade', {
     method: 'PUT',
-    body: JSON.stringify({ studentId, subjectId, quarter, grade }),
+    body: JSON.stringify({ studentId, subjectId, quarter, schoolYear, grade }),
   })
 }
 

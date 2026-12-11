@@ -1,18 +1,25 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { QUARTER_NAMES } from '../data/curriculum'
+import { currentSchoolYear } from '../utils/schoolYear'
 
+// Stored as "<school year>:<quarter>", so last year's choice does not carry into a new school year.
 const QUARTER_STORAGE_KEY = 'mit:selected_quarter'
 
-function getDefaultQuarter(): number {
-  const saved = localStorage.getItem(QUARTER_STORAGE_KEY)
-  if (saved) {
-    const parsed = Number(saved)
-    if (parsed >= 1 && parsed <= 4) return parsed
+function saveQuarter(q: number) {
+  try {
+    localStorage.setItem(QUARTER_STORAGE_KEY, `${currentSchoolYear()}:${q}`)
+  } catch {
+    // private mode: the choice lasts for this tab only
   }
+}
 
-  // Nothing chosen yet: the quarter the calendar is in. It is only stored once the user picks one,
-  // so the month-based guess never sticks.
+function getDefaultQuarter(): number {
+  const [year, saved] = (localStorage.getItem(QUARTER_STORAGE_KEY) || '').split(':').map(Number)
+  if (year === currentSchoolYear() && saved >= 1 && saved <= 4) return saved
+
+  // Nothing chosen this school year: the quarter the calendar is in. It is only stored once the user
+  // picks one, so the month-based guess never sticks.
   const month = new Date().getMonth() // 0-based
   if (month >= 8 && month <= 9) return 1 // Sep, Oct
   if (month >= 10 && month <= 11) return 2 // Nov, Dec
@@ -36,11 +43,7 @@ export function QuarterProvider({ children }: { children: ReactNode }) {
   const setQuarter = (q: number) => {
     const valid = Math.min(4, Math.max(1, q))
     setQuarterState(valid)
-    try {
-      localStorage.setItem(QUARTER_STORAGE_KEY, String(valid))
-    } catch {
-      // private mode: the choice lasts for this tab only
-    }
+    saveQuarter(valid)
   }
 
   const quarterName = QUARTER_NAMES[quarter - 1] || `${quarter}-chorak`
@@ -66,13 +69,7 @@ export function useQuarter(): QuarterContextType {
     const fallbackQ = getDefaultQuarter()
     return {
       quarter: fallbackQ,
-      setQuarter: (q) => {
-        try {
-          localStorage.setItem(QUARTER_STORAGE_KEY, String(q))
-        } catch {
-          // private mode
-        }
-      },
+      setQuarter: saveQuarter,
       quarterName: QUARTER_NAMES[fallbackQ - 1] || `${fallbackQ}-chorak`,
       allQuarterNames: QUARTER_NAMES,
     }

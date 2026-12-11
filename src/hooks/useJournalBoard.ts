@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import * as api from '../services/api'
 import type { JournalBoard } from '../types'
 
-// Journal boards are kept per class and quarter for the whole session: switching back to a class
+// Journal boards are kept per class, quarter and school year for the whole session: switching back to a class
 // shows it at once while a fresh copy loads in the background.
 
 interface CacheEntry {
@@ -26,23 +26,23 @@ function write(key: string, patch: Partial<CacheEntry>) {
   listeners.forEach((fn) => fn())
 }
 
-export function boardKey(classId: string, quarter: number): string {
-  return `${classId}:${quarter}`
+export function boardKey(classId: string, quarter: number, schoolYear: number): string {
+  return `${classId}:${schoolYear}:${quarter}`
 }
 
-export function loadBoard(classId: string, quarter: number): void {
-  const key = boardKey(classId, quarter)
+export function loadBoard(classId: string, quarter: number, schoolYear: number): void {
+  const key = boardKey(classId, quarter, schoolYear)
   if (boards.get(key)?.fetching) return
   write(key, { fetching: true, error: null })
   api
-    .getJournalBoard(classId, quarter)
+    .getJournalBoard(classId, quarter, schoolYear)
     .then((data) => write(key, { data, fetching: false }))
     .catch((e: unknown) => write(key, { fetching: false, error: e instanceof Error ? e.message : 'Jurnalni yuklab bo‘lmadi' }))
 }
 
 /** Loads a board only if it has never been loaded (used to prefetch the other classes). */
-export function prefetchBoard(classId: string, quarter: number): void {
-  if (!boards.has(boardKey(classId, quarter))) loadBoard(classId, quarter)
+export function prefetchBoard(classId: string, quarter: number, schoolYear: number): void {
+  if (!boards.has(boardKey(classId, quarter, schoolYear))) loadBoard(classId, quarter, schoolYear)
 }
 
 /** Applies a local change to a cached board; `key` pins it to the board the change was made on. */
@@ -58,13 +58,13 @@ export function invalidateBoards(): void {
   listeners.forEach((fn) => fn())
 }
 
-export function useJournalBoard(classId: string | undefined, quarter: number) {
+export function useJournalBoard(classId: string | undefined, quarter: number, schoolYear: number) {
   useSyncExternalStore(subscribe, () => version)
-  const key = classId ? boardKey(classId, quarter) : ''
+  const key = classId ? boardKey(classId, quarter, schoolYear) : ''
 
   useEffect(() => {
-    if (classId) loadBoard(classId, quarter)
-  }, [classId, quarter])
+    if (classId) loadBoard(classId, quarter, schoolYear)
+  }, [classId, quarter, schoolYear])
 
   const entry = key ? boards.get(key) : undefined
   return {
@@ -74,7 +74,7 @@ export function useJournalBoard(classId: string | undefined, quarter: number) {
     loading: Boolean(key) && !entry?.data && !entry?.error,
     refreshing: Boolean(entry?.data && entry.fetching),
     reload: () => {
-      if (classId) loadBoard(classId, quarter)
+      if (classId) loadBoard(classId, quarter, schoolYear)
     },
   }
 }

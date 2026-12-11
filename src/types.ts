@@ -188,12 +188,17 @@ export interface QuarterGradeOverride {
   studentId: string
   subjectId: string
   quarter: number
+  schoolYear: number
   grade: number
 }
 
 export interface JournalBoard {
   classId: string
   quarter: number
+  /** The year the school year starts in (2026 = 2026–2027). */
+  schoolYear: number
+  /** School years the class has lessons in, newest first, always with the current one. */
+  schoolYears: number[]
   students: Student[]
   lessons: LessonSummary[]
   columns: JournalColumn[]

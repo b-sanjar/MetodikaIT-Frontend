@@ -33,8 +33,10 @@ export function formatDateLong(iso: string): string {
   return monthName ? `${d}-${monthName}, ${y}` : iso
 }
 
+/** Today's date in the user's time zone (toISOString() would give yesterday's date before 5:00 in Tashkent). */
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10)
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 export function initials(name: string): string {

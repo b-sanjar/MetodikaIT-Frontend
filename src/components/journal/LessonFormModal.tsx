@@ -7,6 +7,7 @@ import { Field, Input } from '../Field'
 import type { JournalColumn, LessonSummary } from '../../types'
 import { cn } from '../../utils/cn'
 import { todayISO } from '../../utils/format'
+import { currentSchoolYear, schoolYearLabel, schoolYearRange } from '../../utils/schoolYear'
 
 export interface LessonFormValues {
   date: string
@@ -39,6 +40,7 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
   const [lessonType, setLessonType] = useState<LessonFormValues['lessonType']>(
     column ? (column.lessonType === 'control' ? 'control' : 'standard') : suggested?.lessonType === 'control' ? 'control' : 'standard',
   )
+  const yearRange = schoolYearRange(currentSchoolYear())
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -49,6 +51,10 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (!date || date < yearRange.from || date > yearRange.to) {
+      setError(`Sana joriy o‘quv yili (${schoolYearLabel(currentSchoolYear())}) ichida bo‘lishi kerak`)
+      return
+    }
     if (!lessonId) {
       setError('Mavzuni tanlang')
       return
@@ -77,7 +83,15 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
     >
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <Field label="Sana" htmlFor="lesson-date">
-          <Input id="lesson-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="sm:max-w-56" />
+          <Input
+            id="lesson-date"
+            type="date"
+            value={date}
+            min={yearRange.from}
+            max={yearRange.to}
+            onChange={(e) => setDate(e.target.value)}
+            className="sm:max-w-56"
+          />
         </Field>
 
         <Field label="Mavzu" htmlFor="lesson-topic">
