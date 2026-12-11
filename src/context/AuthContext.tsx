@@ -31,6 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A rejected token (expired, or the server's secret changed) sends the user back to the login page.
+  useEffect(() => api.onUnauthorized(() => setUser(null)), [])
+
   const login = async (loginName: string, password: string) => {
     setUser(await api.login(loginName, password))
   }

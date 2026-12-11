@@ -579,7 +579,7 @@ export default function StudentProfileModal({
       >
         <div className="flex flex-col gap-4">
           <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-            <strong className="text-gray-900 dark:text-white">{activeStudent.name}</strong>ni boshqa sinfga ko‘chirish uchun quyidagi ro‘yxatdan yangi sinfni tanlang. O‘quvchining to‘plagan ballari va natijalari saqlanadi.
+            <strong className="text-gray-900 dark:text-white">{activeStudent.name}</strong>ning yangi sinfini tanlang. Ballari, baholari va davomati u bilan birga o‘tadi va yangi sinfdagi chorak bahosida hisobga olinadi; eski sinf jurnalidan u chiqib ketadi.
           </p>
 
           <div>

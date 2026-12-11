@@ -7,6 +7,7 @@ import type {
   BadgeDef,
   ClassGroup,
   GradeSummary,
+  JournalBoard,
   JournalColumn,
   JournalEntry,
   LeaderboardEntry,
@@ -17,6 +18,7 @@ import type {
   PublicLeaderboardEntry,
   PublicMeta,
   PublicStudentData,
+  QuarterGradeOverride,
   QuarterInfo,
   SessionUser,
   Student,
@@ -33,7 +35,9 @@ function resolveBaseUrl(): string {
   ) {
     return 'http://localhost:8000'
   }
-  return 'https://metodikait-backend.onrender.com'
+  // In production the API is reached through the site's own /api (see vercel.json), which saves
+  // a CORS preflight round trip on every request.
+  return ''
 }
 
 const BASE_URL: string = resolveBaseUrl()
@@ -97,6 +101,21 @@ export function warmupServer(): void {
 }
 warmupServer()
 
+const NO_CONNECTION = 'Server bilan aloqa yo‘q — internetni yoki bepul server uyg‘onishini tekshiring'
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+const unauthorizedListeners = new Set<() => void>()
+
+/** Called when the staff session token is rejected, so the app can return to the login page. */
+export function onUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener)
+  return () => unauthorizedListeners.delete(listener)
+}
+
+/**
+ * GETs are retried only while the server is unreachable or waking up (network error, 502–504);
+ * a 4xx answer is final.
+ */
 async function request<T>(path: string, options: RequestInit = {}, retries = 2): Promise<T> {
   const isGet = !options.method || options.method.toUpperCase() === 'GET'
   if (isGet && inFlightGets.has(path)) {
@@ -109,51 +128,46 @@ async function request<T>(path: string, options: RequestInit = {}, retries = 2):
   const activeKey = parentToken ? PARENT_TOKEN_KEY : TOKEN_KEY
 
   const reqPromise = (async () => {
-    let lastError: any = null
     const maxAttempts = isGet ? retries + 1 : 1
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const isLast = attempt === maxAttempts - 1
+      let res: Response
       try {
-        const res = await fetch(BASE_URL + path, {
+        res = await fetch(BASE_URL + path, {
           ...options,
           headers: {
-            'Content-Type': 'application/json',
+            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
             ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
             ...options.headers,
           },
         })
-
-        // Server responded successfully — not cold-starting
-        notifyServerStatus(false)
-
-        // Expired/invalid token — drop it
-        if (res.status === 401 && activeToken) localStorage.removeItem(activeKey)
-        if (res.status === 204) return null as T
-        const data = await res.json().catch(() => null)
-        if (!res.ok) {
-          // If server returned 502/503/504, Render is booting up
-          if ([502, 503, 504].includes(res.status) && attempt < maxAttempts - 1) {
-            notifyServerStatus(true)
-            await new Promise((r) => setTimeout(r, 2000))
-            continue
-          }
-          throw new Error(data?.detail ?? 'Xatolik yuz berdi')
-        }
-        return data as T
-      } catch (err: any) {
-        lastError = err
-        if (attempt < maxAttempts - 1) {
-          notifyServerStatus(true)
-          await new Promise((r) => setTimeout(r, 2000))
-        }
+      } catch {
+        if (isLast) break
+        notifyServerStatus(true)
+        await sleep(2000)
+        continue
       }
+
+      if ([502, 503, 504].includes(res.status) && !isLast) {
+        notifyServerStatus(true)
+        await sleep(2000)
+        continue
+      }
+      notifyServerStatus(false)
+
+      if (res.status === 401 && activeToken) {
+        localStorage.removeItem(activeKey)
+        if (activeKey === TOKEN_KEY) unauthorizedListeners.forEach((fn) => fn())
+      }
+      if (res.status === 204) return null as T
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.detail ?? 'Xatolik yuz berdi')
+      return data as T
     }
 
     notifyServerStatus(false)
-    if (lastError?.message && lastError.message !== 'Failed to fetch') {
-      throw lastError
-    }
-    throw new Error('Server bilan aloqa yo‘q — internetni yoki bepul server uyg‘onishini tekshiring')
+    throw new Error(NO_CONNECTION)
   })()
 
   if (isGet) {
@@ -431,6 +445,24 @@ export function addJournalColumn(
 export function deleteJournalColumn(columnId: string): Promise<{ message: string; id: string }> {
   return request<{ message: string; id: string }>(`/api/journal/columns/${columnId}`, {
     method: 'DELETE',
+  })
+}
+
+/** One class's journal for one quarter: students, lessons held, cells and quarter grades. */
+export function getJournalBoard(classId: string, quarter: number): Promise<JournalBoard> {
+  return request<JournalBoard>(`/api/journal/board?classId=${encodeURIComponent(classId)}&quarter=${quarter}`)
+}
+
+/** `grade: null` drops the teacher's grade so the computed one applies again. */
+export function setQuarterGrade(
+  studentId: string,
+  subjectId: string,
+  quarter: number,
+  grade: number | null,
+): Promise<QuarterGradeOverride | null> {
+  return request<QuarterGradeOverride | null>('/api/journal/quarter-grade', {
+    method: 'PUT',
+    body: JSON.stringify({ studentId, subjectId, quarter, grade }),
   })
 }
 

@@ -61,6 +61,7 @@ export interface Student {
   code?: string
   points: number
   badges: string[]
+  previousClassIds?: string[]
 }
 
 export interface PublicStudentRank {
@@ -170,6 +171,36 @@ export interface JournalColumn {
   lessonId: string
   quarter?: number
   lessonType?: LessonType
+  subjectId?: string | null
+  /** Filled in by GET /journal/board. */
+  lessonTitle?: string
+}
+
+/** The fields of a lesson the journal needs (GET /journal/board). */
+export type LessonSummary = Pick<
+  Lesson,
+  'id' | 'grade' | 'quarter' | 'order' | 'title' | 'lessonType' | 'status' | 'subjectId' | 'subjectName'
+>
+
+/** A quarter grade the teacher set by hand, in place of the computed one. */
+export interface QuarterGradeOverride {
+  id: string
+  studentId: string
+  subjectId: string
+  quarter: number
+  grade: number
+}
+
+export interface JournalBoard {
+  classId: string
+  quarter: number
+  students: Student[]
+  lessons: LessonSummary[]
+  columns: JournalColumn[]
+  /** Lessons of classes a transferred student came from; they count toward the quarter grade. */
+  otherColumns: JournalColumn[]
+  entries: JournalEntry[]
+  quarterGrades: QuarterGradeOverride[]
 }
 
 export interface JournalEntry {

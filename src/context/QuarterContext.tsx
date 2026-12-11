@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { QUARTER_NAMES } from '../data/curriculum'
 
 const QUARTER_STORAGE_KEY = 'mit:selected_quarter'
@@ -10,7 +11,8 @@ function getDefaultQuarter(): number {
     if (parsed >= 1 && parsed <= 4) return parsed
   }
 
-  // Calculate based on calendar month
+  // Nothing chosen yet: the quarter the calendar is in. It is only stored once the user picks one,
+  // so the month-based guess never sticks.
   const month = new Date().getMonth() // 0-based
   if (month >= 8 && month <= 9) return 1 // Sep, Oct
   if (month >= 10 && month <= 11) return 2 // Nov, Dec
@@ -36,14 +38,10 @@ export function QuarterProvider({ children }: { children: ReactNode }) {
     setQuarterState(valid)
     try {
       localStorage.setItem(QUARTER_STORAGE_KEY, String(valid))
-    } catch {}
+    } catch {
+      // private mode: the choice lasts for this tab only
+    }
   }
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(QUARTER_STORAGE_KEY, String(quarter))
-    } catch {}
-  }, [quarter])
 
   const quarterName = QUARTER_NAMES[quarter - 1] || `${quarter}-chorak`
 
@@ -71,7 +69,9 @@ export function useQuarter(): QuarterContextType {
       setQuarter: (q) => {
         try {
           localStorage.setItem(QUARTER_STORAGE_KEY, String(q))
-        } catch {}
+        } catch {
+          // private mode
+        }
       },
       quarterName: QUARTER_NAMES[fallbackQ - 1] || `${fallbackQ}-chorak`,
       allQuarterNames: QUARTER_NAMES,
