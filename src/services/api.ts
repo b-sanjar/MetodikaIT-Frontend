@@ -53,7 +53,7 @@ export function hasToken(): boolean {
   return Boolean(localStorage.getItem(TOKEN_KEY))
 }
 
-const inFlightGets = new Map<string, Promise<any>>()
+const inFlightGets = new Map<string, Promise<unknown>>()
 
 // Cold start listener callbacks
 type ServerStatusListener = (waking: boolean) => void
@@ -72,13 +72,15 @@ function notifyServerStatus(waking: boolean) {
     statusListeners.forEach((fn) => {
       try {
         fn(waking)
-      } catch {}
+      } catch {
+        // a failing listener must not stop the others
+      }
     })
   }
 }
 
 // Background keep-alive to prevent Render free-tier sleep while tab is open
-let keepAliveTimer: any = null
+let keepAliveTimer: ReturnType<typeof setInterval> | null = null
 export function startKeepAlive(): void {
   if (keepAliveTimer) return
   // Ping /api/health every 4 minutes (Render sleeps after 15 min idle)

@@ -35,7 +35,6 @@ import { cn } from '../utils/cn'
 import { formatDateShort } from '../utils/format'
 import type {
   LeaderboardPeriod,
-  PublicLeaderboardEntry,
   PublicMeta,
   PublicStudentData,
 } from '../types'
@@ -73,9 +72,6 @@ export default function ParentPortalPage() {
   const [scope, setScope] = useState<ScopeType>('parallel')
   const [subjectId, setSubjectId] = useState<string>('all')
   const [period, setPeriod] = useState<LeaderboardPeriod>('all')
-  const [board, setBoard] = useState<PublicLeaderboardEntry[]>([])
-  const [loadingBoard, setLoadingBoard] = useState(false)
-  const [boardError, setBoardError] = useState<string | null>(null)
 
   const [copied, setCopied] = useState(false)
 
@@ -108,31 +104,23 @@ export default function ParentPortalPage() {
     }
   }, [student])
 
-  // 3. Load leaderboard once verified
-  useEffect(() => {
-    if (!student) return
-
-    setLoadingBoard(true)
-    setBoardError(null)
-
-    const params: Parameters<typeof api.getPublicLeaderboard>[0] = {
-      scope,
-      classId: student.classId,
-      grade: student.grade,
-      subjectId: subjectId === 'all' ? undefined : subjectId,
-      period: period === 'all' ? undefined : period,
-    }
-
-    api
-      .getPublicLeaderboard(params)
-      .then(setBoard)
-      .catch((err) => {
-        setBoardError(err instanceof Error ? err.message : 'Reytingni yuklab bo‘lmadi')
-      })
-      .finally(() => {
-        setLoadingBoard(false)
-      })
-  }, [student, scope, subjectId, period])
+  // 3. Leaderboard once verified
+  const boardQuery = useFetch(
+    () =>
+      student
+        ? api.getPublicLeaderboard({
+            scope,
+            classId: student.classId,
+            grade: student.grade,
+            subjectId: subjectId === 'all' ? undefined : subjectId,
+            period: period === 'all' ? undefined : period,
+          })
+        : Promise.resolve([]),
+    [student?.id, student?.classId, student?.grade, scope, subjectId, period],
+  )
+  const board = useMemo(() => boardQuery.data ?? [], [boardQuery.data])
+  const loadingBoard = boardQuery.loading
+  const boardError = boardQuery.error
 
   // PIN submission
   const handleVerify = (e: FormEvent) => {

@@ -505,7 +505,7 @@ export default function StudentProfileModal({
         )}
       </div>
 
-      {/* Transfer Student Class Modal (Requirement 13) */}
+      {/* Transfer to another class */}
       <Modal
         open={transferOpen}
         title="O‘quvchini boshqa sinfga ko‘chirish"

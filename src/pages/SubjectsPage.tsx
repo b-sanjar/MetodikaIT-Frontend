@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useFetch } from '../hooks/useFetch'
@@ -26,7 +27,7 @@ import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, LucideIcon> = {
   Code,
   Calculator,
   Atom,
@@ -110,8 +111,8 @@ export default function SubjectsPage() {
       await api.saveSubject(form)
       await reload()
       setForm(null)
-    } catch (err: any) {
-      setActionError(err?.message || 'Fanni saqlashda xatolik')
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Fanni saqlashda xatolik')
     } finally {
       setSaving(false)
     }
@@ -125,8 +126,8 @@ export default function SubjectsPage() {
       await api.deleteSubject(removing.id)
       await reload()
       setRemoving(null)
-    } catch (err: any) {
-      setActionError(err?.message || 'Fanni o‘chirishda xatolik')
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Fanni o‘chirishda xatolik')
     } finally {
       setSaving(false)
     }

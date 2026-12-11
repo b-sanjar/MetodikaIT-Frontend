@@ -391,7 +391,7 @@ export default function GradeDetailPage() {
             </Field>
           </div>
 
-          {/* Lesson Type selector (Requirement 9) */}
+          {/* Lesson type */}
           <Field label="Dars mashg‘uloti turi *">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <button
