@@ -18,9 +18,10 @@ import { useFetch } from '../hooks/useFetch'
 import * as api from '../services/api'
 import type { Subject } from '../types'
 import Button from '../components/Button'
-import Card from '../components/Card'
+import Card, { type Tone } from '../components/Card'
 import { Field, Input, Select, Textarea } from '../components/Field'
 import Modal from '../components/Modal'
+import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
@@ -39,17 +40,17 @@ const ICON_MAP: Record<string, LucideIcon> = {
   GraduationCap,
 }
 
-const COLOR_CLASSES: Record<string, string> = {
-  indigo: 'text-primary-600 dark:text-primary-300',
-  emerald: 'text-emerald-700 dark:text-emerald-300',
-  sky: 'text-sky-700 dark:text-sky-300',
-  amber: 'text-amber-700 dark:text-amber-300',
-  blue: 'text-blue-700 dark:text-blue-300',
-  rose: 'text-rose-700 dark:text-rose-300',
-  teal: 'text-teal-700 dark:text-teal-300',
-  orange: 'text-orange-700 dark:text-orange-300',
-  purple: 'text-purple-700 dark:text-purple-300',
-  violet: 'text-violet-700 dark:text-violet-300',
+const COLOR_TONES: Record<string, Tone> = {
+  indigo: 'lapis',
+  emerald: 'green',
+  sky: 'sky',
+  amber: 'gold',
+  blue: 'sky',
+  rose: 'pink',
+  teal: 'teal',
+  orange: 'orange',
+  purple: 'violet',
+  violet: 'violet',
 }
 
 interface FormState {
@@ -159,12 +160,15 @@ export default function SubjectsPage() {
             {subjects.map((sub) => {
               const Icon = ICON_MAP[sub.icon] || BookOpen
               return (
-                <li key={sub.id} className="flex items-center gap-3.5 py-3 pr-2 pl-4 sm:gap-5 sm:pr-3 sm:pl-5 border-b border-gray-200 last:border-0 dark:border-edge">
+                <li
+                  key={sub.id}
+                  className={cn(
+                    'flex items-center gap-3.5 border-b border-gray-200 py-3.5 pr-2 pl-4 last:border-0 sm:gap-5 sm:pr-3 sm:pl-5 dark:border-edge',
+                    `tone-${COLOR_TONES[sub.color] ?? 'lapis'}`,
+                  )}
+                >
                   <span
-                    className={cn(
-                      'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gray-100 dark:bg-surface-3',
-                      COLOR_CLASSES[sub.color] ?? COLOR_CLASSES.indigo,
-                    )}
+                    className="tone-fill flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-white"
                   >
                     <Icon size={24} aria-hidden />
                   </span>
@@ -177,11 +181,11 @@ export default function SubjectsPage() {
                       {sub.teacherCount ?? 0} o‘qituvchi, {sub.lessonCount ?? 0} dars
                     </p>
                   </div>
-                  <span className="hidden w-24 text-right text-sm text-gray-600 tabular-nums sm:block dark:text-gray-300">
-                    {sub.teacherCount ?? 0} o‘qituvchi
+                  <span className="hidden w-28 text-right text-sm text-gray-600 sm:block dark:text-gray-300">
+                    <Num value={sub.teacherCount ?? 0} className="inline-block text-xl" /> o‘qituvchi
                   </span>
-                  <span className="hidden w-16 text-right text-sm text-gray-600 tabular-nums sm:block dark:text-gray-300">
-                    {sub.lessonCount ?? 0} dars
+                  <span className="hidden w-20 text-right text-sm text-gray-600 sm:block dark:text-gray-300">
+                    <Num value={sub.lessonCount ?? 0} className="inline-block text-xl" /> dars
                   </span>
                   {isAdmin && (
                     <RowActions

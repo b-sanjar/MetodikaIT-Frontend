@@ -1,24 +1,28 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarPlus, ClipboardList, GraduationCap, Layers, School, Users } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
-import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import ClassBadge from '../components/ClassBadge'
 import ClassOverviewCard from '../components/ClassOverviewCard'
+import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
+import RankGem from '../components/RankGem'
+import { Stars } from '../components/Sky'
 import StatCard from '../components/StatCard'
 import { GRADE_BAR } from '../components/journal/grades'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import { teachesClass } from '../utils/access'
 import { byClass, classLabel } from '../utils/classes'
 import { cn } from '../utils/cn'
+import { rankFor } from '../utils/gamification'
 import { formatDateShort, todayISO, weekday } from '../utils/format'
 
-const H2 = 'font-display text-lg font-bold text-gray-900 dark:text-white'
+const H2 = 'star-title font-display text-lg font-bold text-gray-900 dark:text-white'
 const QUARTERS = ['I', 'II', 'III', 'IV']
 const GRADES = [5, 4, 3, 2] as const
 
@@ -119,16 +123,16 @@ export default function DashboardPage() {
 
         {!isTeacher && (
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            <StatCard to="/students" label="o‘quvchi" value={data.students.length} icon={Users} tone="bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-200" />
-            <StatCard to="/teachers" label="o‘qituvchi" value={data.teachers.length} icon={GraduationCap} tone="bg-teal-100 text-teal-800 dark:bg-teal-400/20 dark:text-teal-200" />
-            <StatCard to="/classes" label="sinf" value={data.classes.length} icon={School} tone="bg-orange-100 text-orange-800 dark:bg-orange-400/20 dark:text-orange-200" />
-            <StatCard to="/subjects" label="fan" value={data.subjects.length} icon={Layers} tone="bg-pink-100 text-pink-800 dark:bg-pink-400/20 dark:text-pink-200" />
+            <StatCard to="/students" label="o‘quvchi" value={data.students.length} icon={Users} tone="lapis" />
+            <StatCard to="/teachers" label="o‘qituvchi" value={data.teachers.length} icon={GraduationCap} tone="teal" />
+            <StatCard to="/classes" label="sinf" value={data.classes.length} icon={School} tone="orange" />
+            <StatCard to="/subjects" label="fan" value={data.subjects.length} icon={Layers} tone="pink" />
           </div>
         )}
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex flex-col gap-5">
-            <Card className="p-5 sm:p-6">
+            <Card className="tone-violet p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
                 <h2 className={H2}>Baholar taqsimoti, {QUARTERS[quarter - 1]} chorak</h2>
                 <ul className="flex gap-4 text-[13px] text-gray-600 dark:text-gray-300">
@@ -179,26 +183,25 @@ export default function DashboardPage() {
             </Card>
 
             {recent.length > 0 && (
-              <Card className="p-5 sm:p-6">
+              <Card className="tone-sky p-5 sm:p-6">
                 <h2 className={H2}>Oxirgi darslar</h2>
                 <ul className="mt-2 divide-y divide-gray-200 dark:divide-edge">
                   {recent.map((r) => {
                     const klass = data.classes.find((c) => c.id === r.classId)
                     return (
                       <li key={r.id} className="flex items-center gap-x-4 py-3 text-sm">
-                        <span className="w-18 shrink-0 text-[13px] text-gray-500 sm:w-20 dark:text-gray-400">{formatDateShort(r.date)}</span>
-                        <span className="w-12 shrink-0 font-bold text-gray-900 dark:text-white">{klass ? classLabel(klass) : ''}</span>
+                        <span className="w-20 shrink-0 text-[13px] text-gray-500 max-sm:hidden dark:text-gray-400">{formatDateShort(r.date)}</span>
+                        {klass && <ClassBadge klass={klass} className="h-9 min-w-14 px-2 text-[13px]" />}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-gray-800 dark:text-gray-100">{r.lessonTitle}</span>
+                          <span className="line-clamp-2 text-gray-800 sm:line-clamp-1 dark:text-gray-100">{r.lessonTitle}</span>
                           <span className="block text-[13px] text-gray-500 dark:text-gray-400">
+                            <span className="sm:hidden">{formatDateShort(r.date)}. </span>
                             {r.lessonType === 'control' && <span className="font-semibold text-purple-600 dark:text-purple-300">Oraliq nazorat. </span>}
                             {r.absent ? `${r.absent} o‘quvchi kelmagan` : 'Hamma qatnashgan'}
                           </span>
                         </span>
                         <span className="shrink-0 text-right leading-tight">
-                          <span className="block text-base font-bold text-gray-900 tabular-nums dark:text-white">
-                            {r.average?.toFixed(2) ?? '–'}
-                          </span>
+                          <Num value={r.average} decimals={2} className="ml-auto block text-xl" />
                           <span className="text-xs text-gray-500 dark:text-gray-400">o‘rtacha</span>
                         </span>
                       </li>
@@ -209,47 +212,50 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <Card className="p-5 sm:p-6">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className={H2}>Faol o‘quvchilar</h2>
-              <Link to="/leaderboard" className="text-sm font-semibold text-primary-600 underline-offset-3 hover:underline dark:text-primary-300">
+          <section className="stage on-hero relative isolate overflow-hidden rounded-xl p-5 text-white sm:p-6">
+            <Stars count={14} />
+            <div className="relative flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-lg font-bold">Faol o‘quvchilar</h2>
+              <Link to="/leaderboard" className="text-sm font-semibold text-[#ffd465] underline-offset-3 hover:underline">
                 Reyting
               </Link>
             </div>
             {top.length === 0 ? (
-              <p className="py-6 text-sm text-gray-500 dark:text-gray-400">
-                O‘quvchilar jurnalda baho olgach, shu yerda ko‘rinadi.
-              </p>
+              <p className="relative py-6 text-sm text-white/85">O‘quvchilar jurnalda baho olgach, shu yerda ko‘rinadi.</p>
             ) : (
-              <ol className="mt-2 divide-y divide-gray-200 dark:divide-edge">
+              <ol className="relative mt-3 flex flex-col gap-1">
                 {top.map((s, i) => {
                   const klass = data.classes.find((c) => c.id === s.classId)
+                  const rank = rankFor(s.points)
                   return (
-                    <li key={s.id}>
-                      <Link to={`/students?student=${s.id}`} className="group flex items-center gap-3 py-2.5">
-                        <span
-                          className={cn(
-                            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-bold tabular-nums',
-                            i === 0 ? 'bg-gold text-gold-ink' : 'text-gray-500 dark:text-gray-400',
-                          )}
-                        >
-                          {i + 1}
+                    <li key={s.id} className="medal-in" style={{ '--i': i, '--glow': rank.gem[1] } as CSSProperties}>
+                      <Link
+                        to={`/students?student=${s.id}`}
+                        className={cn(
+                          'medal flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/14',
+                          i === 0 && 'bg-white/12',
+                        )}
+                      >
+                        <span className="w-4 shrink-0 text-center text-sm font-bold tabular-nums">{i + 1}</span>
+                        <span className="relative">
+                          <span aria-hidden className="medal-glow absolute -inset-2 rounded-full" />
+                          <RankGem rank={rank} size={i === 0 ? 46 : 36} alive={i === 0} className="medal-tilt" />
                         </span>
-                        <Avatar name={s.name} size="sm" />
                         <span className="min-w-0 flex-1 leading-tight">
-                          <span className="block truncate text-sm font-semibold text-gray-900 group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-300">
-                            {s.name}
+                          <span className="block truncate text-sm font-semibold">{s.name}</span>
+                          <span className="text-[13px] text-white/80">
+                            {klass ? `${classLabel(klass)} sinf, ` : ''}
+                            <span className="lit font-semibold">{rank.name.toLowerCase()}</span>
                           </span>
-                          <span className="text-[13px] text-gray-500 dark:text-gray-400">{klass ? `${classLabel(klass)} sinf` : ''}</span>
                         </span>
-                        <span className="text-base font-bold text-gray-900 tabular-nums dark:text-white">{s.points}</span>
+                        <Num value={s.points} className="num-gold text-xl" />
                       </Link>
                     </li>
                   )
                 })}
               </ol>
             )}
-          </Card>
+          </section>
         </div>
       </div>
     </div>

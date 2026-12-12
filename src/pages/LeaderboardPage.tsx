@@ -1,20 +1,22 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Crown, Plus } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import Medal from '../components/Medal'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import Podium from '../components/Podium'
 import RankBadge from '../components/RankBadge'
 import Segmented from '../components/Segmented'
 import StudentProfileModal from '../components/StudentProfileModal'
 import { Field, Select } from '../components/Field'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import { POINT_RULES } from '../utils/points'
-import { RANKS, rankFor } from '../utils/gamification'
+import { badgeLook, positionOf, RANKS, rankFor } from '../utils/gamification'
 import { teachesClass } from '../utils/access'
 import { cn } from '../utils/cn'
 import type { LeaderboardPeriod, Student } from '../types'
@@ -37,13 +39,6 @@ const PENALTY_OPTIONS = [
   { points: '-5', label: '-5 ball, intizomsizlik / tayyorgarliksiz', reason: 'Intizomsizlik uchun' },
   { points: '-10', label: '-10 ball, vazifa bajarmaslik / qoidabuzarlik', reason: 'Vazifa bajarmaganligi uchun' },
   { points: '-20', label: '-20 ball, jiddiy intizom buzilishi', reason: 'Jiddiy qoidabuzarlik uchun' },
-]
-
-// Gold, silver, bronze: the first place stands in the middle where there is room for a podium.
-const PLACES = [
-  { medal: 'bg-gold text-gold-ink', place: 'sm:order-2' },
-  { medal: 'bg-[#d5dbe8] text-[#2b3350]', place: 'sm:order-1 sm:mt-9' },
-  { medal: 'bg-[#e2a679] text-[#3d1c05]', place: 'sm:order-3 sm:mt-9' },
 ]
 
 /** Student joined with their points sum for the selected period. */
@@ -151,8 +146,7 @@ export default function LeaderboardPage() {
     setSaveError(null)
   }
   // Profile modal reads the fresh student from the list so reward updates show through
-  const viewingIndex = ranked.findIndex((s) => s.id === viewingId)
-  const viewing = viewingIndex >= 0 ? ranked[viewingIndex] : null
+  const viewing = ranked.find((s) => s.id === viewingId) ?? null
 
   return (
     <div>
@@ -201,58 +195,19 @@ export default function LeaderboardPage() {
       ) : (
         <>
           {honoured.length > 0 && (
-            <ol aria-label="Birinchi uch o‘rin" className="mb-5 grid gap-3 sm:grid-cols-3 sm:gap-5">
-              {honoured.map((s, i) => (
-                <li key={s.id} className={cn('flex flex-col', PLACES[i].place)}>
-                  <Card
-                    className={cn(
-                      'flex items-center gap-4 p-4 sm:flex-col sm:gap-3 sm:p-6 sm:text-center',
-                      i === 0 && 'sm:pb-9',
-                    )}
-                  >
-                    <span className="relative shrink-0">
-                      <Avatar name={s.name} size="xl" className={cn('max-sm:h-14! max-sm:w-14! max-sm:text-lg!', i > 0 && 'sm:h-20! sm:w-20!')} />
-                      <span
-                        className={cn(
-                          'absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold ring-3 ring-white dark:ring-surface',
-                          PLACES[i].medal,
-                        )}
-                      >
-                        {i === 0 ? <Crown size={15} aria-hidden /> : i + 1}
-                        {i === 0 && <span className="sr-only">1</span>}
-                      </span>
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => setViewingId(s.id)}
-                        className="cursor-pointer text-left leading-snug font-bold text-gray-900 underline-offset-4 hover:text-primary-600 hover:underline sm:text-center sm:text-lg dark:text-white dark:hover:text-primary-300"
-                      >
-                        {s.name}
-                      </button>
-                      <p className="text-[13px] text-gray-500 dark:text-gray-400">{className(s.classId)} sinf</p>
-                    </div>
-                    <p className="shrink-0 text-right leading-none sm:text-center">
-                      <span className="font-display text-3xl font-extrabold text-gray-900 tabular-nums sm:text-4xl dark:text-white">
-                        {s.periodPoints}
-                      </span>{' '}
-                      <span className="text-sm text-gray-500 max-sm:mt-1 max-sm:block dark:text-gray-400">ball</span>
-                    </p>
-                    {rewardable.has(s.classId) && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openReward(s)}
-                        aria-label={`${s.name}ga ball berish yoki ayirish`}
-                        title="Ball berish yoki ayirish"
-                      >
-                        <Plus size={14} aria-hidden /> <span className="max-sm:hidden">Ball</span>
-                      </Button>
-                    )}
-                  </Card>
-                </li>
-              ))}
-            </ol>
+            <Podium
+              key={`${period}-${classFilter}-${subjectFilter}`}
+              places={honoured.map((s) => ({
+                id: s.id,
+                name: s.name,
+                classLabel: className(s.classId),
+                points: s.periodPoints,
+                totalPoints: s.points,
+              }))}
+              onOpen={setViewingId}
+              onReward={(id) => openReward(studentMap.get(id)!)}
+              canReward={(id) => rewardable.has(studentMap.get(id)!.classId)}
+            />
           )}
 
           {rest.length > 0 && (
@@ -300,9 +255,19 @@ export default function LeaderboardPage() {
                         <RankBadge rank={rankFor(s.points)} />
                       </td>
                       <td className="hidden px-3 py-2 text-[13px] text-gray-700 md:table-cell dark:text-gray-300">
-                        {s.badges.map((b) => badgeDefs.find((d) => d.id === b)?.name ?? b).join(', ')}
+                        <span className="flex gap-1.5">
+                          {s.badges.map((b) => {
+                            const name = badgeDefs.find((d) => d.id === b)?.name ?? b
+                            return (
+                              <span key={b} title={name}>
+                                <Medal {...badgeLook(b)} metal="gold" size={34} still />
+                                <span className="sr-only">{name}</span>
+                              </span>
+                            )
+                          })}
+                        </span>
                       </td>
-                      <td className="px-3 py-2 text-right text-base font-bold text-gray-900 tabular-nums dark:text-white">
+                      <td className="px-3 py-2 tone-text text-right font-display text-lg font-extrabold tabular-nums">
                         {s.periodPoints}
                       </td>
                       {canTeach && (
@@ -361,9 +326,12 @@ export default function LeaderboardPage() {
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Nishonlar</h3>
                 <dl className="mt-2 divide-y divide-gray-200 text-sm dark:divide-edge">
                   {badgeDefs.map((b) => (
-                    <div key={b.id} className="py-1.5">
-                      <dt className="font-medium text-gray-900 dark:text-white">{b.name}</dt>
-                      <dd className="text-[13px] text-gray-600 dark:text-gray-300">{b.description}</dd>
+                    <div key={b.id} className="flex items-center gap-3 py-1.5">
+                      <Medal {...badgeLook(b.id)} metal="gold" size={40} still />
+                      <div>
+                        <dt className="font-medium text-gray-900 dark:text-white">{b.name}</dt>
+                        <dd className="text-[13px] text-gray-600 dark:text-gray-300">{b.description}</dd>
+                      </div>
                     </div>
                   ))}
                 </dl>
@@ -375,7 +343,7 @@ export default function LeaderboardPage() {
 
       <StudentProfileModal
         student={viewing}
-        position={viewingIndex + 1}
+        position={viewing ? positionOf(viewing, data.students) : 0}
         classLabel={viewing ? className(viewing.classId) : ''}
         badgeDefs={badgeDefs}
         onClose={() => setViewingId(null)}
@@ -413,16 +381,33 @@ export default function LeaderboardPage() {
           </Field>
 
           {actionType === 'reward' && (
-            <Field label="Nishon (ixtiyoriy)">
-              <Select value={rewardBadge} onChange={(e) => setRewardBadge(e.target.value)}>
-                <option value="">Nishonsiz</option>
-                {badgeDefs.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}: {b.description}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-semibold text-gray-800 dark:text-gray-200">Nishon (ixtiyoriy)</legend>
+              <div className="stage grid grid-cols-5 gap-1 rounded-lg p-2">
+                {badgeDefs.map((b) => {
+                  const chosen = rewardBadge === b.id
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      aria-pressed={chosen}
+                      title={b.description}
+                      onClick={() => setRewardBadge(chosen ? '' : b.id)}
+                      className={cn(
+                        'medal flex cursor-pointer flex-col items-center gap-4 rounded-md px-1 pt-2 pb-1.5 text-center text-xs leading-tight font-semibold text-white',
+                        chosen && 'bg-white/22 ring-2 ring-gold',
+                      )}
+                    >
+                      <Medal {...badgeLook(b.id)} metal="gold" ribbon size={48} still className="medal-tilt" />
+                      {b.name}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-1.5 min-h-5 text-[13px] text-gray-600 dark:text-gray-300">
+                {badgeDefs.find((b) => b.id === rewardBadge)?.description ?? 'Medal ustiga bosib tanlang.'}
+              </p>
+            </fieldset>
           )}
 
           <p className="text-[13px] text-gray-600 dark:text-gray-300">

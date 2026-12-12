@@ -1,23 +1,16 @@
-import { useMemo, useState } from 'react'
-import { ArrowRightLeft, Award, Check, Copy, Link2 } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRightLeft, Check, Copy, Link2 } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
-import { useCountUp } from '../hooks/useCountUp'
 import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
 import { currentSchoolYear } from '../utils/schoolYear'
-import Avatar from './Avatar'
+import Achievements from './Achievements'
 import Button from './Button'
 import { Field, Select } from './Field'
 import Modal from './Modal'
-import RankBadge from './RankBadge'
+import PointsDelta from './PointsDelta'
 import StudentQuarterChart from './StudentQuarterChart'
-import {
-  computeStats,
-  evaluateAchievements,
-  rankProgress,
-} from '../utils/gamification'
-import { cn } from '../utils/cn'
 import { formatDateShort } from '../utils/format'
 import type { BadgeDef, ClassGroup, Student } from '../types'
 
@@ -64,22 +57,12 @@ export default function StudentProfileModal({
   )
   const { loading, error } = historyQuery
 
-  const points = useCountUp(activeStudent?.points ?? 0)
   const [copiedPin, setCopiedPin] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
 
-  // Journal statistics and achievements count the school year shown, never earlier years.
-  const stats = useMemo(() => computeStats(year.data?.entries ?? []), [year.data])
   const history = historyQuery.data ?? []
 
   if (!activeStudent) return null
-
-  const { rank, next, pct, remaining } = rankProgress(activeStudent.points)
-  const achievements = evaluateAchievements(activeStudent, stats, position)
-  const unlockedCount = achievements.filter((a) => a.unlocked).length
-  const ownBadges = (activeStudent.badges || [])
-    .map((id) => badgeDefs.find((d) => d.id === id))
-    .filter((d): d is BadgeDef => Boolean(d))
 
   const copy = (text: string, setCopied: (v: boolean) => void) => {
     navigator.clipboard.writeText(text)
@@ -126,55 +109,42 @@ export default function StudentProfileModal({
   return (
     <Modal open title={activeStudent.name} subtitle={`${classDisplay} o‘quvchisi`} onClose={onClose} size="3xl">
       <div className="flex flex-col gap-7">
-        <section className="grid gap-5 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_320px]">
-          <Avatar name={activeStudent.name} size="xl" className="max-sm:hidden" />
-          <div className="flex flex-col justify-center gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <RankBadge rank={rank} />
-              {position > 0 && (
-                <span className="text-sm text-gray-600 dark:text-gray-300">Reytingda {position}-o‘rin</span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {activeStudent.code && (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => copy(activeStudent.code!, setCopiedPin)}>
-                    {copiedPin ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-                    {copiedPin ? 'Nusxalandi' : `Ota-ona kodi: ${activeStudent.code}`}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => copy(`${window.location.origin}/parents?code=${activeStudent.code}`, setCopiedLink)}
-                  >
-                    {copiedLink ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
-                    {copiedLink ? 'Nusxalandi' : 'Portal havolasini nusxalash'}
-                  </Button>
-                </>
-              )}
-              {(isAdmin || user?.role === 'teacher') && (
-                <Button variant="outline" size="sm" onClick={openTransfer}>
-                  <ArrowRightLeft size={14} aria-hidden /> Sinfni ko‘chirish
-                </Button>
-              )}
-            </div>
-          </div>
+        {/* Medals count the school year shown, never earlier years. */}
+        {year.loading && !year.data && <div className="stage h-140 rounded-xl" />}
+        {year.data && (
+          <Achievements
+            key={`${activeStudent.id}:${year.data.schoolYear}`}
+            student={activeStudent}
+            entries={year.data.entries}
+            schoolYear={year.data.schoolYear}
+            badgeDefs={badgeDefs}
+            position={position}
+          />
+        )}
 
-          <div className="flex flex-col justify-center sm:col-span-2 lg:col-span-1">
-            <p className="flex items-baseline gap-1.5">
-              <span className="font-display text-4xl leading-none font-extrabold text-gray-900 tabular-nums dark:text-white">
-                {points}
-              </span>
-              <span className="text-sm text-gray-600 dark:text-gray-300">ball</span>
-            </p>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-surface-4">
-              <div className={cn('h-full', rank.bar)} style={{ width: `${pct}%` }} />
-            </div>
-            <p className="mt-1.5 text-[13px] text-gray-600 dark:text-gray-300">
-              {next ? `«${next.name}» unvoniga ${remaining} ball qoldi` : 'Eng yuqori unvon olingan'}
-            </p>
-          </div>
-        </section>
+        <div className="flex flex-wrap gap-2">
+          {activeStudent.code && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => copy(activeStudent.code!, setCopiedPin)}>
+                {copiedPin ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+                {copiedPin ? 'Nusxalandi' : `Ota-ona kodi: ${activeStudent.code}`}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => copy(`${window.location.origin}/parents?code=${activeStudent.code}`, setCopiedLink)}
+              >
+                {copiedLink ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+                {copiedLink ? 'Nusxalandi' : 'Portal havolasini nusxalash'}
+              </Button>
+            </>
+          )}
+          {(isAdmin || user?.role === 'teacher') && (
+            <Button variant="outline" size="sm" onClick={openTransfer}>
+              <ArrowRightLeft size={14} aria-hidden /> Sinfni ko‘chirish
+            </Button>
+          )}
+        </div>
 
         <StudentQuarterChart
           report={year.data}
@@ -187,98 +157,33 @@ export default function StudentProfileModal({
         />
 
         {!loading && !error && (
-          <div className="grid grid-cols-1 gap-8 border-t border-gray-200 pt-6 lg:grid-cols-2 dark:border-edge">
-            <section>
-              <h3 className="font-display text-lg font-bold text-gray-900 dark:text-white">Yutuqlar</h3>
-              <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
-                {achievements.length} tadan {unlockedCount} tasi olingan
-              </p>
-
-              {ownBadges.length > 0 && (
-                <ul className="mt-4 flex flex-col gap-2">
-                  {ownBadges.map((b) => (
-                    <li key={b.id} className="flex items-start gap-2.5 text-sm">
-                      <Award size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
-                      <span>
-                        <span className="font-medium text-gray-900 dark:text-white">{b.name}</span>
-                        <span className="text-gray-600 dark:text-gray-300"> nishoni: {b.description}</span>
-                      </span>
-                    </li>
-                  ))}
+          <section className="border-t border-gray-200 pt-6 dark:border-edge">
+            <h3 className="star-title font-display text-lg font-bold text-gray-900 dark:text-white">Ballar tarixi</h3>
+            {history.length ? (
+              <>
+                <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">Oxirgi {history.length} ta yozuv</p>
+                <ul className="mt-4 divide-y divide-gray-200 border-y border-gray-200 dark:divide-edge dark:border-edge">
+                  {history.map((e) => {
+                    const badge = e.badgeId ? badgeDefs.find((d) => d.id === e.badgeId) : null
+                    return (
+                      <li key={e.id} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 py-2.5 text-sm">
+                        <span className="text-[13px] text-gray-500 dark:text-gray-400">{formatDateShort(e.date)}</span>
+                        <span className="min-w-0 text-gray-800 dark:text-gray-100">
+                          {e.reason}
+                          {badge && <span className="text-amber-600 dark:text-amber-300"> («{badge.name}» nishoni)</span>}
+                        </span>
+                        <PointsDelta delta={e.delta} />
+                      </li>
+                    )
+                  })}
                 </ul>
-              )}
-
-              <ul className="mt-4 divide-y divide-gray-200 border-y border-gray-200 dark:divide-edge dark:border-edge">
-                {achievements.map((a) => {
-                  const Icon = a.def.icon
-                  return (
-                    <li key={a.def.id} className="grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 py-2.5">
-                      <Icon
-                        size={18}
-                        aria-hidden
-                        className={a.unlocked ? a.def.tone : 'text-gray-300 dark:text-surface-4'}
-                      />
-                      <span className="min-w-0">
-                        <span
-                          className={cn(
-                            'block text-sm font-medium',
-                            a.unlocked ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300',
-                          )}
-                        >
-                          {a.def.name}
-                        </span>
-                        <span className="block text-[13px] text-gray-500 dark:text-gray-400">{a.def.description}</span>
-                      </span>
-                      {a.unlocked ? (
-                        <span className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald-600 dark:text-emerald-300">
-                          <Check size={14} aria-hidden /> Olindi
-                        </span>
-                      ) : (
-                        <span className="text-[13px] text-gray-500 tabular-nums dark:text-gray-400">
-                          {Math.min(a.value, a.def.target)} / {a.def.target}
-                        </span>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-
-            <section>
-              <h3 className="font-display text-lg font-bold text-gray-900 dark:text-white">Ballar tarixi</h3>
-              {history.length ? (
-                <>
-                  <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">Oxirgi {history.length} ta yozuv</p>
-                  <ul className="mt-4 divide-y divide-gray-200 border-y border-gray-200 dark:divide-edge dark:border-edge">
-                    {history.map((e) => {
-                      const badge = e.badgeId ? badgeDefs.find((d) => d.id === e.badgeId) : null
-                      return (
-                        <li key={e.id} className="grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-3 py-2.5 text-sm">
-                          <span className="text-[13px] text-gray-500 dark:text-gray-400">{formatDateShort(e.date)}</span>
-                          <span className="min-w-0 text-gray-800 dark:text-gray-100">
-                            {e.reason}
-                            {badge && <span className="text-amber-600 dark:text-amber-300"> («{badge.name}» nishoni)</span>}
-                          </span>
-                          <span
-                            className={cn(
-                              'font-semibold tabular-nums',
-                              e.delta >= 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-red-600 dark:text-red-300',
-                            )}
-                          >
-                            {e.delta >= 0 ? `+${e.delta}` : `−${Math.abs(e.delta)}`}
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </>
-              ) : (
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                  Ball hali yo‘q. Jurnalga qo‘yilgan baho va davomat shu yerda ballga aylanadi.
-                </p>
-              )}
-            </section>
-          </div>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                Ball hali yo‘q. Jurnalga qo‘yilgan baho va davomat shu yerda ballga aylanadi.
+              </p>
+            )}
+          </section>
         )}
       </div>
 

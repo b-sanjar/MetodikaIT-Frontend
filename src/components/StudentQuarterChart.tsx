@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
+import Card, { type Tone } from './Card'
 import { Select } from './Field'
 import { GRADE_BAR, GRADE_TONES } from './journal/grades'
+import Num from './Num'
 import Segmented from './Segmented'
 import { ErrorState, Spinner } from './States'
 import type { StudentYearReport, YearEntry } from '../types'
@@ -118,10 +120,12 @@ export default function StudentQuarterChart({
   const roomy = points.length * 30 <= W
   const shown = points[active ?? points.length - 1]
 
-  const metrics = [
+  const metrics: { label: string; card: Tone; value: number | null; decimals?: number; suffix?: string; hint: string; tone?: string }[] = [
     {
       label: 'O‘rtacha baho',
-      value: stats.average != null ? stats.average.toFixed(2) : '–',
+      card: 'lapis',
+      value: stats.average,
+      decimals: 2,
       hint:
         trend != null && Math.abs(trend) >= 0.005
           ? `oldingi chorakdan ${Math.abs(trend).toFixed(2)} ${trend > 0 ? 'yuqori' : 'past'}`
@@ -130,19 +134,24 @@ export default function StudentQuarterChart({
     },
     {
       label: '«4» va «5» baholar',
-      value: stats.graded ? `${Math.round(((stats.counts[5] + stats.counts[4]) / stats.graded) * 100)}%` : '–',
+      card: 'green',
+      value: stats.graded ? Math.round(((stats.counts[5] + stats.counts[4]) / stats.graded) * 100) : null,
+      suffix: '%',
       hint: `${stats.graded} tadan ${stats.counts[5] + stats.counts[4]} ta`,
     },
     {
       label: 'Davomat',
-      value: stats.attendancePct != null ? `${stats.attendancePct}%` : '–',
+      card: 'teal',
+      value: stats.attendancePct,
+      suffix: '%',
       hint: stats.lessons
         ? `${stats.lessons} darsdan ${stats.present} tasida${stats.late ? `, ${stats.late} marta kechikkan` : ''}`
         : 'hali dars yo‘q',
     },
     {
       label: 'Kamchiliklar',
-      value: String(stats.issues),
+      card: stats.issues ? 'orange' : 'sky',
+      value: stats.issues,
       hint: stats.issues ? 'keyingi darsda so‘raladi' : 'qayd etilmagan',
       tone: stats.issues ? 'text-amber-600 dark:text-amber-300' : '',
     },
@@ -151,7 +160,7 @@ export default function StudentQuarterChart({
   return (
     <section className={className} aria-label="Baholar va statistika">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="font-display text-lg font-bold text-gray-900 dark:text-white">
+        <h3 className="star-title font-display text-lg font-bold text-gray-900 dark:text-white">
           {schoolYearLabel(schoolYear)} o‘quv yili
         </h3>
         <div className="flex flex-wrap items-center gap-2">
@@ -253,13 +262,13 @@ export default function StudentQuarterChart({
 
             <dl className="mt-5 grid grid-cols-2 gap-3">
               {metrics.map((m) => (
-                <div key={m.label} className="rounded-lg bg-gray-50 p-3.5 dark:bg-surface-2">
+                <Card key={m.label} tone={m.card} className="rounded-lg! p-3.5 shadow-none!">
                   <dt className="text-[13px] text-gray-600 dark:text-gray-300">{m.label}</dt>
-                  <dd className="font-display text-[26px] leading-tight font-extrabold text-gray-900 tabular-nums dark:text-white">
-                    {m.value}
+                  <dd>
+                    <Num value={m.value} decimals={m.decimals} suffix={m.suffix} className="block text-[32px] leading-tight" />
                   </dd>
-                  <dd className={cn('text-[13px]', m.tone || 'text-gray-500 dark:text-gray-400')}>{m.hint}</dd>
-                </div>
+                  <dd className={cn('text-[13px]', m.tone || 'text-gray-600 dark:text-gray-300')}>{m.hint}</dd>
+                </Card>
               ))}
             </dl>
           </div>

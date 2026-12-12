@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Outlet } from 'react-router-dom'
 import Brand from '../components/Brand'
+import { Stars } from '../components/Sky'
 import { GRADE_TONES } from '../components/journal/grades'
 import { cn } from '../utils/cn'
 
@@ -16,7 +17,10 @@ const SAMPLE = [
 export default function AuthLayout({ children }: { children?: ReactNode }) {
   return (
     <div className="min-h-screen bg-paper text-gray-900 lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] dark:text-gray-100">
-      <div className="hero flex flex-col justify-between px-5 pt-6 pb-24 sm:px-8 lg:p-12">
+      <div className="hero relative isolate flex flex-col justify-between px-5 pt-6 pb-24 sm:px-8 lg:p-12">
+        <div className="absolute inset-y-0 right-0 left-1/3 -z-10">
+          <Stars count={20} />
+        </div>
         <Brand />
         <div className="max-lg:hidden">
           <p className="max-w-xl font-display text-5xl leading-[1.12] font-extrabold text-balance">

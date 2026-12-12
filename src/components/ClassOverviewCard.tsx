@@ -3,15 +3,15 @@ import { ArrowRight } from 'lucide-react'
 import { rememberJournalClass } from '../hooks/useJournalBoard'
 import type { ClassGroup, ClassOverview } from '../types'
 import { classLabel, classTone } from '../utils/classes'
-import { cn } from '../utils/cn'
 import Card from './Card'
 import ClassBadge from './ClassBadge'
+import Num from './Num'
 
 const W = 150
 const H = 48
 
 /** The class average lesson by lesson, scaled to its own range so small changes show. */
-function Sparkline({ values, className }: { values: number[]; className: string }) {
+function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return null
   const low = Math.min(...values)
   const span = Math.max(Math.max(...values) - low, 0.5)
@@ -19,8 +19,8 @@ function Sparkline({ values, className }: { values: number[]; className: string 
   const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')
   const [endX, endY] = points[points.length - 1]
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={cn('h-12 w-30 shrink-0 sm:w-36', className)} aria-hidden>
-      <path d={`${line}L${endX} ${H}L5 ${H}Z`} fill="currentColor" opacity="0.12" />
+    <svg viewBox={`0 0 ${W} ${H}`} className="tone-text h-12 w-30 shrink-0 sm:w-36" aria-hidden>
+      <path d={`${line}L${endX} ${H}L5 ${H}Z`} fill="currentColor" opacity="0.16" />
       <path d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={endX} cy={endY} r="4.5" fill="currentColor" className="stroke-white dark:stroke-surface" strokeWidth="2" />
     </svg>
@@ -37,10 +37,9 @@ export default function ClassOverviewCard({
   studentCount: number
   overview?: ClassOverview
 }) {
-  const tone = classTone(klass)
   const attendance = overview?.attendancePct ?? null
   return (
-    <Card hover>
+    <Card hover tone={classTone(klass)}>
       <Link
         to="/journal"
         onClick={() => rememberJournalClass(klass.id)}
@@ -55,25 +54,23 @@ export default function ClassOverviewCard({
               {overview?.lessons ? `${overview.lessons} ta dars o‘tilgan` : 'Hali dars o‘tilmagan'}
             </span>
           </span>
-          <ArrowRight size={20} className={tone.line} aria-hidden />
+          <ArrowRight size={20} className="tone-text" aria-hidden />
         </span>
 
         <span className="mt-4 flex items-end justify-between gap-3">
           <span>
-            <span className="block font-display text-4xl leading-none font-extrabold text-gray-900 tabular-nums dark:text-white">
-              {overview?.average?.toFixed(2) ?? '–'}
-            </span>
+            <Num value={overview?.average} decimals={2} className="block text-5xl leading-none" />
             <span className="mt-1.5 block text-[13px] text-gray-500 dark:text-gray-400">o‘rtacha baho</span>
           </span>
-          <Sparkline values={overview?.trend ?? []} className={tone.line} />
+          <Sparkline values={overview?.trend ?? []} />
         </span>
 
         <span className="mt-4 flex justify-between text-[13px]">
           <span className="text-gray-500 dark:text-gray-400">Davomat</span>
-          <span className="font-bold text-gray-900 tabular-nums dark:text-white">{attendance == null ? '–' : `${attendance}%`}</span>
+          <Num value={attendance} suffix="%" />
         </span>
-        <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-surface-4">
-          <span className={cn('block h-full rounded-full', tone.bar)} style={{ width: `${attendance ?? 0}%` }} />
+        <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-surface-4">
+          <span className="tone-bar bar-grow block h-full rounded-full" style={{ width: `${attendance ?? 0}%` }} />
         </span>
       </Link>
     </Card>

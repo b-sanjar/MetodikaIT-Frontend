@@ -14,7 +14,9 @@ import {
   Footprints,
   Gem,
   GraduationCap,
+  HeartHandshake,
   Medal,
+  Rocket,
   Shield,
   Sparkles,
   Star,
@@ -24,6 +26,16 @@ import {
 } from 'lucide-react'
 import type { JournalEntry, Student } from '../types'
 
+/** Light, base and dark shade; the facets of a medal or a gem are mixed from them. */
+export type Shades = readonly [light: string, base: string, dark: string]
+
+// What the medal's star is made of says how hard it is to earn.
+export const METALS = {
+  bronze: ['#ffd9b0', '#d98544', '#7a3a12'],
+  silver: ['#ffffff', '#b9c4da', '#5d6a8a'],
+  gold: ['#fff3b8', '#f9bf3b', '#a85f00'],
+} satisfies Record<string, Shades>
+
 // ---------- Ranks (unvonlar) ----------
 
 export interface Rank {
@@ -32,12 +44,7 @@ export interface Rank {
   /** Minimum points to hold this rank. */
   min: number
   icon: LucideIcon
-  /** Icon/accent text color. */
-  text: string
-  /** Small pill (table rows, hero). */
-  chip: string
-  /** Progress bar fill. */
-  bar: string
+  gem: Shades
 }
 
 export const RANKS: Rank[] = [
@@ -46,63 +53,49 @@ export const RANKS: Rank[] = [
     name: 'Yangi o‘quvchi',
     min: 0,
     icon: Sparkles,
-    text: 'text-gray-500 dark:text-gray-400',
-    chip: 'bg-gray-100 text-gray-600 dark:bg-white/8 dark:text-gray-400',
-    bar: 'bg-gray-400',
+    gem: ['#e0fbea', '#6fcf9f', '#256b4c'],
   },
   {
     id: 'bronza',
     name: 'Bronza',
     min: 120,
     icon: Shield,
-    text: 'text-orange-700 dark:text-orange-300',
-    chip: 'bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-200',
-    bar: 'bg-orange-600 dark:bg-orange-400',
+    gem: ['#ffdcb4', '#e08a45', '#7d3a10'],
   },
   {
     id: 'kumush',
     name: 'Kumush',
     min: 300,
     icon: Medal,
-    text: 'text-slate-600 dark:text-slate-300',
-    chip: 'bg-slate-200 text-slate-700 dark:bg-slate-300/15 dark:text-slate-200',
-    bar: 'bg-slate-500 dark:bg-slate-300',
+    gem: ['#ffffff', '#bccae6', '#5f6e95'],
   },
   {
     id: 'oltin',
     name: 'Oltin',
     min: 600,
     icon: Trophy,
-    text: 'text-amber-600 dark:text-amber-300',
-    chip: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200',
-    bar: 'bg-amber-500',
+    gem: ['#fff6c2', '#ffc53d', '#b26400'],
   },
   {
     id: 'platina',
     name: 'Platina',
     min: 1050,
     icon: Gem,
-    text: 'text-cyan-700 dark:text-cyan-300',
-    chip: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-400/15 dark:text-cyan-200',
-    bar: 'bg-cyan-600 dark:bg-cyan-400',
+    gem: ['#d6fffb', '#35d6dd', '#0a6f93'],
   },
   {
     id: 'olmos',
     name: 'Olmos',
     min: 1650,
     icon: Diamond,
-    text: 'text-primary-600 dark:text-primary-300',
-    chip: 'bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-200',
-    bar: 'bg-primary-600 dark:bg-primary-400',
+    gem: ['#f1edff', '#9a8cff', '#4a2fd0'],
   },
   {
     id: 'afsona',
     name: 'Afsona',
     min: 2400,
     icon: Crown,
-    text: 'text-rose-700 dark:text-rose-300',
-    chip: 'bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200',
-    bar: 'bg-rose-600 dark:bg-rose-400',
+    gem: ['#ffe0f0', '#ff4f9a', '#97106a'],
   },
 ]
 
@@ -132,10 +125,6 @@ export function rankProgress(points: number): RankProgress {
   }
 }
 
-export function starsFor(points: number): number {
-  return Math.min(5, Math.floor(points / 180) + 1)
-}
-
 // ---------- Journal stats ----------
 
 export interface StudentStats {
@@ -153,7 +142,7 @@ export interface StudentStats {
   bestStreak: number
 }
 
-export function computeStats(entries: JournalEntry[]): StudentStats {
+export function computeStats(entries: Pick<JournalEntry, 'date' | 'grade' | 'attendance'>[]): StudentStats {
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date))
   let grade5 = 0
   let grade4 = 0
@@ -201,7 +190,7 @@ export function computeStats(entries: JournalEntry[]): StudentStats {
 // ---------- Achievements (yutuqlar) ----------
 
 interface AchievementCtx {
-  student: Student
+  student: Pick<Student, 'points' | 'badges'>
   stats: StudentStats
   /** 1-based leaderboard position, 0 when unknown. */
   position: number
@@ -212,9 +201,11 @@ export interface AchievementDef {
   name: string
   description: string
   icon: LucideIcon
-  /** Unlocked tile accent classes. */
-  tone: string
+  metal: keyof typeof METALS
+  enamel: Shades
   target: number
+  /** What is still missing, after «yana 3». */
+  unit: string
   value: (ctx: AchievementCtx) => number
 }
 
@@ -224,8 +215,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Ilk qadam',
     description: 'Kamida 3 ta darsda qatnashish',
     icon: Footprints,
-    tone: 'text-emerald-700 dark:text-emerald-300',
+    metal: 'bronze',
+    enamel: ['#8ef5c4', '#12b981', '#046b4e'],
     target: 3,
+    unit: 'dars',
     value: ({ stats }) => stats.totalLessons,
   },
   {
@@ -233,8 +226,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'A‘lochi',
     description: '15 ta «5» baho olish',
     icon: Star,
-    tone: 'text-amber-700 dark:text-amber-300',
+    metal: 'silver',
+    enamel: ['#ffe28a', '#ff9f1c', '#c25400'],
     target: 15,
+    unit: 'ta «5» baho',
     value: ({ stats }) => stats.grade5,
   },
   {
@@ -242,8 +237,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Bilim sohibi',
     description: '45 ta «5» baho olish',
     icon: GraduationCap,
-    tone: 'text-primary-700 dark:text-primary-300',
+    metal: 'gold',
+    enamel: ['#a9b4ff', '#4f46e5', '#25208f'],
     target: 45,
+    unit: 'ta «5» baho',
     value: ({ stats }) => stats.grade5,
   },
   {
@@ -251,8 +248,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Olovli seriya',
     description: '15 dars ketma-ket qatnashish',
     icon: Flame,
-    tone: 'text-orange-700 dark:text-orange-300',
+    metal: 'silver',
+    enamel: ['#ffc08a', '#ff5b2e', '#b01e0d'],
     target: 15,
+    unit: 'dars',
     value: ({ stats }) => stats.bestStreak,
   },
   {
@@ -260,8 +259,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'To‘xtatib bo‘lmas',
     description: '30 dars ketma-ket qatnashish',
     icon: Zap,
-    tone: 'text-yellow-700 dark:text-yellow-300',
+    metal: 'gold',
+    enamel: ['#e2b8ff', '#a03df0', '#591a9c'],
     target: 30,
+    unit: 'dars',
     value: ({ stats }) => stats.bestStreak,
   },
   {
@@ -269,8 +270,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Davomat qahramoni',
     description: 'Kamida 15 darsda 90% davomat',
     icon: CalendarCheck,
-    tone: 'text-teal-700 dark:text-teal-300',
+    metal: 'silver',
+    enamel: ['#93f4ea', '#0fb5ae', '#066468'],
     target: 90,
+    unit: 'foiz',
     value: ({ stats }) => (stats.totalLessons >= 15 ? stats.attendancePct : 0),
   },
   {
@@ -278,8 +281,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: '300 lik klubi',
     description: '300 ball to‘plash',
     icon: Coins,
-    tone: 'text-lime-700 dark:text-lime-300',
+    metal: 'bronze',
+    enamel: ['#d9f99a', '#65b512', '#33680a'],
     target: 300,
+    unit: 'ball',
     value: ({ student }) => student.points,
   },
   {
@@ -287,8 +292,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Ball ovchisi',
     description: '900 ball to‘plash',
     icon: Target,
-    tone: 'text-sky-700 dark:text-sky-300',
+    metal: 'silver',
+    enamel: ['#a6e0ff', '#1d9bf0', '#0b4f94'],
     target: 900,
+    unit: 'ball',
     value: ({ student }) => student.points,
   },
   {
@@ -296,8 +303,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Chempion',
     description: '1800 ball to‘plash',
     icon: Trophy,
-    tone: 'text-amber-700 dark:text-amber-300',
+    metal: 'gold',
+    enamel: ['#ffaaa5', '#ee2b47', '#8f0b2c'],
     target: 1800,
+    unit: 'ball',
     value: ({ student }) => student.points,
   },
   {
@@ -305,8 +314,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Kolleksioner',
     description: 'Barcha 5 xil nishonni yig‘ish',
     icon: Award,
-    tone: 'text-rose-700 dark:text-rose-300',
+    metal: 'gold',
+    enamel: ['#ffb5e2', '#ec3fa0', '#8c1364'],
     target: 5,
+    unit: 'xil nishon',
     value: ({ student }) => student.badges.length,
   },
   {
@@ -314,11 +325,29 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: 'Peshqadam',
     description: 'Reytingda top-3 ga kirish',
     icon: Crown,
-    tone: 'text-primary-700 dark:text-primary-300',
+    metal: 'gold',
+    enamel: ['#9fd0ff', '#2f5bea', '#172b8f'],
     target: 1,
+    unit: '',
     value: ({ position }) => (position > 0 && position <= 3 ? 1 : 0),
   },
 ]
+
+/** How the medals given by a teacher look. Their names and meaning come from the backend. */
+export const BADGE_LOOKS: Record<string, { icon: LucideIcon; enamel: Shades }> = {
+  star: { icon: Star, enamel: ['#ffe28a', '#ff9f1c', '#c25400'] },
+  streak: { icon: Flame, enamel: ['#ffb199', '#f43f3f', '#970f25'] },
+  project: { icon: Rocket, enamel: ['#b9b5ff', '#5b4bf0', '#2a1f9c'] },
+  helper: { icon: HeartHandshake, enamel: ['#ffb5d8', '#ee3f90', '#8f1058'] },
+  speed: { icon: Zap, enamel: ['#93f4ea', '#0fb5ae', '#066468'] },
+}
+
+export const badgeLook = (id: string) => BADGE_LOOKS[id] ?? { icon: Award, enamel: ['#a6e0ff', '#1d9bf0', '#0b4f94'] as const }
+
+/** 1-based place among the given students by points; equal points share a place. */
+export function positionOf(student: Student, students: Student[]): number {
+  return students.filter((s) => s.points > student.points).length + 1
+}
 
 export interface AchievementState {
   def: AchievementDef
@@ -329,7 +358,7 @@ export interface AchievementState {
 }
 
 export function evaluateAchievements(
-  student: Student,
+  student: Pick<Student, 'points' | 'badges'>,
   stats: StudentStats,
   position: number,
 ): AchievementState[] {

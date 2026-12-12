@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { Stars } from './Sky'
 import { cn } from '../utils/cn'
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | 'full'
@@ -126,19 +127,22 @@ export default function Modal({
         )}
       >
         {title && (
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 px-5 py-4 sm:px-6 dark:border-edge">
+          <div className="hero on-hero relative isolate flex shrink-0 items-center justify-between gap-4 px-5 py-4 text-white sm:px-6">
+            <div className="absolute inset-y-0 right-0 left-1/2 -z-10">
+              <Stars count={7} />
+            </div>
             <div className="flex items-center gap-3 min-w-0">
               {icon && (
-                <span className="flex shrink-0 text-primary-600 dark:text-primary-300">
+                <span className="flex shrink-0">
                   {icon}
                 </span>
               )}
               <div className="min-w-0">
-                <h2 id={titleId} className="font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">
+                <h2 id={titleId} className="font-display text-xl leading-snug font-extrabold">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
+                  <p className="mt-0.5 text-sm text-white/85">
                     {subtitle}
                   </p>
                 )}
@@ -148,7 +152,7 @@ export default function Modal({
               type="button"
               onClick={onClose}
               aria-label="Yopish"
-              className="-mr-2 rounded-lg p-2.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-gray-200 cursor-pointer"
+              className="-mr-2 rounded-lg p-2.5 cursor-pointer text-white/85 transition-colors hover:bg-white/16 hover:text-white"
             >
               <X size={18} />
             </button>

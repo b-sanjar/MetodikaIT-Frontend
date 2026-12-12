@@ -8,12 +8,13 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import ClassBadge from '../components/ClassBadge'
 import Modal from '../components/Modal'
+import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import type { ClassGroup } from '../types'
-import { byClass, classLabel } from '../utils/classes'
+import { byClass, classLabel, classTone } from '../utils/classes'
 import { cn } from '../utils/cn'
 
 interface FormState {
@@ -122,12 +123,14 @@ export default function ClassesPage() {
             const label = classLabel(c)
             return (
               <li key={c.id}>
-                <Card className="p-5">
+                <Card tone={classTone(c)} className="p-5">
                   <div className="flex items-center gap-3">
                     <h2>
                       <ClassBadge klass={c} />
                     </h2>
-                    <p className="min-w-0 flex-1 font-bold text-gray-900 dark:text-white">{studentCount(c.id)} o‘quvchi</p>
+                    <p className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm text-gray-600 dark:text-gray-300">
+                      <Num value={studentCount(c.id)} className="text-3xl leading-none" /> o‘quvchi
+                    </p>
                     {isAdmin && (
                       <RowActions
                         name={`${label} sinf`}

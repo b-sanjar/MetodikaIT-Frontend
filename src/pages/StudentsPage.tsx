@@ -10,10 +10,12 @@ import Card from '../components/Card'
 import ClassBadge from '../components/ClassBadge'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import RankGem from '../components/RankGem'
 import StudentEditModal from '../components/StudentEditModal'
 import StudentProfileModal from '../components/StudentProfileModal'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
+import { positionOf, rankFor } from '../utils/gamification'
 import type { Student } from '../types'
 
 interface FormState {
@@ -84,10 +86,7 @@ export default function StudentsPage() {
     return c ? `${c.grade}-«${c.letter}»` : '—'
   }
 
-  // Overall position by total points — the same ordering the leaderboard uses
-  const byPoints = [...data.students].sort((a, b) => b.points - a.points)
-  const viewingIndex = byPoints.findIndex((s) => s.id === viewingId)
-  const viewing = viewingIndex >= 0 ? byPoints[viewingIndex] : null
+  const viewing = data.students.find((s) => s.id === viewingId) ?? null
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -240,8 +239,11 @@ export default function StudentsPage() {
                       {copied === `${s.id}-link` ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
                     </button>
                   </td>
-                  <td className="px-2 py-2 text-right font-display text-lg font-bold text-gray-900 tabular-nums dark:text-white">
-                    {s.points}
+                  <td className="px-2 py-2 tone-text text-right font-display text-lg font-extrabold tabular-nums">
+                    <span className="inline-flex items-center gap-2" title={rankFor(s.points).name}>
+                      {s.points}
+                      <RankGem rank={rankFor(s.points)} size={26} />
+                    </span>
                   </td>
                   {canAddStudent && (
                     <td className="py-2 pr-2 text-right" onClick={(e) => e.stopPropagation()}>
@@ -267,7 +269,7 @@ export default function StudentsPage() {
 
       <StudentProfileModal
         student={viewing}
-        position={viewingIndex + 1}
+        position={viewing ? positionOf(viewing, data.students) : 0}
         classLabel={viewing ? className(viewing.classId) : ''}
         badgeDefs={data.badgeDefs}
         onClose={() => setViewingId(null)}

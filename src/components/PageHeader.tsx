@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { Stars } from './Sky'
 
 interface Props {
   title: string
@@ -16,7 +17,12 @@ interface Props {
 export default function PageHeader({ title, subtitle, actions, back, children }: Props) {
   return (
     <header className="on-hero relative mb-5 text-white sm:mb-6">
-      <div aria-hidden className="hero hero-bleed absolute -top-5 -bottom-20 -z-10 lg:-top-8" />
+      <div aria-hidden className="hero hero-bleed absolute -top-5 -bottom-20 -z-10 lg:-top-8">
+        {/* Clear of the title */}
+        <div className="absolute inset-y-0 right-0 left-1/2">
+          <Stars count={14} />
+        </div>
+      </div>
       {back && (
         <Link
           to={back.to}

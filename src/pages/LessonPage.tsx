@@ -114,7 +114,7 @@ function PrintDoc({ lesson }: { lesson: Lesson }) {
 function Section({ title, empty, children }: { title: string; empty?: boolean; children: ReactNode }) {
   return (
     <section className="grid gap-x-8 gap-y-2 border-b border-gray-200 py-6 first:pt-0 last:border-0 last:pb-0 md:grid-cols-[10rem_1fr] dark:border-edge">
-      <h2 className="font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">{title}</h2>
+      <h2 className="star-title font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">{title}</h2>
       <div className="max-w-[70ch] text-[15px] leading-relaxed text-gray-700 dark:text-gray-200">
         {empty ? <p className="text-gray-500 dark:text-gray-400">Hali yozilmagan</p> : children}
       </div>

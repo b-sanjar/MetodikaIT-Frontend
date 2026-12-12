@@ -6,11 +6,15 @@ import { useTheme } from '../context/ThemeContext'
 import { useQuarter } from '../context/QuarterContext'
 import { useFetch } from '../hooks/useFetch'
 import { currentSchoolYear } from '../utils/schoolYear'
+import Achievements from '../components/Achievements'
 import Brand from '../components/Brand'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import AuthLayout from '../layouts/AuthLayout'
 import Segmented from '../components/Segmented'
+import Num from '../components/Num'
+import PointsDelta from '../components/PointsDelta'
+import { Stars } from '../components/Sky'
 import StudentQuarterChart from '../components/StudentQuarterChart'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
@@ -32,6 +36,13 @@ const PERIODS: { value: LeaderboardPeriod; label: string }[] = [
   { value: 'quarter', label: 'Chorak' },
   { value: 'month', label: 'Oy' },
   { value: 'week', label: 'Hafta' },
+]
+
+// Gold, silver and bronze for the first three places
+const PLACE_TONES = [
+  'bg-linear-to-br! from-[#ffe9a6] to-[#ffb938] text-[#4a2b00]',
+  'bg-linear-to-br! from-white to-[#b9c6e2] text-[#232b4a]',
+  'bg-linear-to-br! from-[#ffe0c2] to-[#eda266] text-[#43200a]',
 ]
 
 const HEADER_BUTTON =
@@ -142,13 +153,12 @@ export default function ParentPortalPage() {
 
   const childPosition = board.find((b) => b.studentId === student?.id)?.position
 
-  // Grades of one school year at a time, loaded when the tab is opened.
+  // Grades and medals of one school year at a time.
   const { quarter } = useQuarter()
   const [schoolYear, setSchoolYear] = useState(currentSchoolYear)
-  const showGrades = Boolean(student) && activeTab === 'grades'
   const yearReport = useFetch(
-    () => (showGrades ? api.getPublicYear(schoolYear) : Promise.resolve(null)),
-    [student?.id, schoolYear, showGrades],
+    () => (student ? api.getPublicYear(schoolYear) : Promise.resolve(null)),
+    [student?.id, schoolYear],
   )
 
   if (!student)
@@ -214,7 +224,10 @@ export default function ParentPortalPage() {
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="hero on-hero pb-20">
+      <header className="hero on-hero relative isolate pb-20">
+        <div className="absolute inset-y-0 right-0 left-1/2 -z-10">
+          <Stars count={12} />
+        </div>
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 text-white sm:px-6">
           <Brand />
           <div className="flex">
@@ -252,19 +265,34 @@ export default function ParentPortalPage() {
       </header>
 
       <main className="relative mx-auto -mt-14 max-w-5xl space-y-5 px-4 pb-10 sm:px-6">
-        <dl className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          <Card className="flex flex-col-reverse justify-end p-4 sm:p-5">
-            <dt className="text-[13px] text-gray-600 dark:text-gray-300">To‘plagan bali</dt>
-            <dd className="font-display text-3xl font-extrabold text-primary-600 tabular-nums dark:text-primary-300">{student.points}</dd>
-          </Card>
+        {yearReport.loading && !yearReport.data && <div className="stage h-140 rounded-xl" />}
+        {yearReport.data && (
+          <Achievements
+            key={`${student.id}:${yearReport.data.schoolYear}`}
+            student={student}
+            entries={yearReport.data.entries}
+            schoolYear={yearReport.data.schoolYear}
+            badgeDefs={meta?.badges ?? []}
+            position={student.ranks.school.position}
+          />
+        )}
+
+        <dl className="grid grid-cols-3 gap-3 sm:gap-5">
           {ranks.map(({ label, rank }) => (
-            <Card key={label} className="flex flex-col-reverse justify-end p-4 sm:p-5">
-              <dt className="text-[13px] text-gray-600 dark:text-gray-300">
+            <Card
+              key={label}
+              tone={rank.position > 3 ? 'lapis' : 'gold'}
+              className={cn(
+                'flex flex-col-reverse justify-end p-3 sm:p-5',
+                PLACE_TONES[rank.position - 1] ?? 'text-gray-900 dark:text-white',
+              )}
+            >
+              <dt className="text-[13px] leading-snug">
                 {label}, {rank.total} tadan
               </dt>
-              <dd className="font-display text-3xl font-extrabold text-gray-900 tabular-nums dark:text-white">
-                {rank.position}
-                <span className="text-lg font-bold">-o‘rin</span>
+              <dd className="font-display text-3xl font-extrabold tabular-nums sm:text-4xl">
+                {rank.position > 3 ? <Num value={rank.position} className="inline-block" /> : rank.position}
+                <span className="text-base font-bold sm:text-lg">-o‘rin</span>
               </dd>
             </Card>
           ))}
@@ -369,7 +397,7 @@ export default function ParentPortalPage() {
                               )}
                             </td>
                             <td className="px-2 py-2.5 whitespace-nowrap text-gray-600 dark:text-gray-300">{item.className}</td>
-                            <td className="px-4 py-2.5 text-right tabular-nums">{item.points}</td>
+                            <td className="tone-text px-4 py-2.5 text-right font-display text-lg font-extrabold tabular-nums">{item.points}</td>
                           </tr>
                         )
                       })}
@@ -390,16 +418,9 @@ export default function ParentPortalPage() {
                 {student.recentEvents.map((ev) => (
                   <li
                     key={ev.id}
-                    className="flex items-baseline gap-4 border-b border-gray-200 px-4 py-3 last:border-0 sm:px-5 dark:border-edge"
+                    className="flex items-center gap-4 border-b border-gray-200 px-4 py-3 last:border-0 sm:px-5 dark:border-edge"
                   >
-                    <span
-                      className={cn(
-                        'w-11 shrink-0 text-right font-display text-lg font-bold tabular-nums',
-                        ev.delta > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300',
-                      )}
-                    >
-                      {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
-                    </span>
+                    <PointsDelta delta={ev.delta} />
                     <span className="min-w-0 flex-1 text-[15px] text-gray-900 dark:text-white">
                       {ev.reason || (ev.source === 'journal' ? 'Darsdagi baho uchun' : 'Rag‘batlantirish')}
                     </span>

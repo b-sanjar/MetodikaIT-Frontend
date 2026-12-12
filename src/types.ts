@@ -137,6 +137,7 @@ export interface PublicLeaderboardEntry {
 export interface PublicMeta {
   subjects: { id: string; name: string; code?: string; icon?: string; color?: string }[]
   classes: { id: string; grade: number; letter: string; name: string }[]
+  badges: BadgeDef[]
 }
 
 export type LessonStatus = 'ready' | 'draft'

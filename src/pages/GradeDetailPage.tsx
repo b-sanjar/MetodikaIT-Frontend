@@ -187,7 +187,7 @@ export default function GradeDetailPage() {
                   key={lesson.id}
                   className="group relative flex items-center gap-3 border-b border-gray-200 pr-2 pl-4 transition-colors last:border-0 hover:bg-primary-50 sm:gap-4 sm:pr-3 sm:pl-5 dark:border-edge dark:hover:bg-surface-2"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-base font-bold text-primary-700 tabular-nums dark:bg-primary-400/15 dark:text-primary-200">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center tone-fill rounded-lg text-base font-extrabold text-white tabular-nums">
                     {lesson.order}
                   </span>
                   <div className="min-w-0 flex-1 py-3.5">
@@ -233,8 +233,8 @@ export default function GradeDetailPage() {
         )}
 
         {skills.length > 0 && (
-          <Card className="p-5">
-            <h2 className="font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">
+          <Card tone="violet" className="p-5">
+            <h2 className="star-title font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">
               Chorak oxirida o‘quvchi biladi
             </h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-gray-700 marker:text-primary-500 dark:text-gray-300">
