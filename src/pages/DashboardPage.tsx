@@ -98,7 +98,7 @@ export default function DashboardPage() {
         {myClasses.length > 0 ? (
           <ul className={cn('grid gap-4 sm:grid-cols-2 sm:gap-5', myClasses.length !== 2 && 'xl:grid-cols-3')}>
             {myClasses.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="sm:max-xl:last:odd:col-span-2">
                 <ClassOverviewCard
                   klass={c}
                   studentCount={data.students.filter((s) => s.classId === c.id).length}
@@ -122,7 +122,7 @@ export default function DashboardPage() {
         )}
 
         {!isTeacher && (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:max-lg:grid-cols-4 xl:grid-cols-4">
             <StatCard to="/students" label="o‘quvchi" value={data.students.length} icon={Users} tone="lapis" />
             <StatCard to="/teachers" label="o‘qituvchi" value={data.teachers.length} icon={GraduationCap} tone="teal" />
             <StatCard to="/classes" label="sinf" value={data.classes.length} icon={School} tone="orange" />

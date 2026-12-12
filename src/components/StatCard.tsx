@@ -14,8 +14,8 @@ interface Props {
 export default function StatCard({ to, label, value, icon: Icon, tone }: Props) {
   return (
     <Card hover tone={tone}>
-      <Link to={to} className="flex items-center gap-3.5 rounded-xl p-4 sm:p-5">
-        <span className="tone-fill flex h-13 w-13 shrink-0 items-center justify-center rounded-lg text-white">
+      <Link to={to} className="flex items-center gap-3.5 rounded-xl p-4 sm:p-5 md:max-lg:gap-2.5 md:max-lg:p-3">
+        <span className="tone-fill flex h-13 w-13 shrink-0 md:max-lg:h-11 md:max-lg:w-11 items-center justify-center rounded-lg text-white">
           <Icon size={24} aria-hidden />
         </span>
         <span className="min-w-0 leading-tight">

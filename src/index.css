@@ -421,8 +421,8 @@ table,
   animation: confetti 2.6s cubic-bezier(0.15, 0.7, 0.4, 1) both;
 }
 
-/* Behind an open dialog nothing moves */
-:root:has([aria-modal='true']) #root * {
+/* Behind an open dialog (Modal.tsx) the page stands still. The phone menu is a dialog inside #root: leave it alone. */
+body:has(> div > [aria-modal='true']) #root main * {
   animation-play-state: paused !important;
 }
 
