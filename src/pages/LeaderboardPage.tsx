@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, Crown, Plus } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
@@ -12,7 +12,7 @@ import RankBadge from '../components/RankBadge'
 import Segmented from '../components/Segmented'
 import StudentProfileModal from '../components/StudentProfileModal'
 import { Field, Select } from '../components/Field'
-import { EmptyState, ErrorState, Spinner } from '../components/States'
+import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import { POINT_RULES } from '../utils/points'
 import { RANKS, rankFor } from '../utils/gamification'
 import { teachesClass } from '../utils/access'
@@ -37,6 +37,13 @@ const PENALTY_OPTIONS = [
   { points: '-5', label: '-5 ball, intizomsizlik / tayyorgarliksiz', reason: 'Intizomsizlik uchun' },
   { points: '-10', label: '-10 ball, vazifa bajarmaslik / qoidabuzarlik', reason: 'Vazifa bajarmaganligi uchun' },
   { points: '-20', label: '-20 ball, jiddiy intizom buzilishi', reason: 'Jiddiy qoidabuzarlik uchun' },
+]
+
+// Gold, silver, bronze: the first place stands in the middle where there is room for a podium.
+const PLACES = [
+  { medal: 'bg-gold text-gold-ink', place: 'sm:order-2' },
+  { medal: 'bg-[#d5dbe8] text-[#2b3350]', place: 'sm:order-1 sm:mt-9' },
+  { medal: 'bg-[#e2a679] text-[#3d1c05]', place: 'sm:order-3 sm:mt-9' },
 ]
 
 /** Student joined with their points sum for the selected period. */
@@ -98,9 +105,9 @@ export default function LeaderboardPage() {
       .filter((s): s is RankedStudent => s !== null)
   }, [data, board, studentMap])
 
-  if (loading || boardLoading) return <Spinner />
-  if (error || !data) return <ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} />
-  if (boardError || !board) return <ErrorState message={boardError ?? 'Ma’lumot topilmadi'} onRetry={reloadBoard} />
+  if (loading || (boardLoading && !board)) return <PageState><Spinner /></PageState>
+  if (error || !data) return <PageState><ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} /></PageState>
+  if (boardError || !board) return <PageState><ErrorState message={boardError ?? 'Ma’lumot topilmadi'} onRetry={reloadBoard} /></PageState>
 
   const badgeDefs = data.badgeDefs
   const rewardable = new Set(data.classes.filter((c) => teachesClass(user, c)).map((c) => c.id))
@@ -149,90 +156,103 @@ export default function LeaderboardPage() {
 
   return (
     <div>
-      <PageHeader title="Reyting" subtitle="Ballar jurnaldagi baho va davomatdan yig‘iladi. O‘quvchi ustiga bosib, uning hisobotini oching" />
-
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <Segmented
-          label="Davr"
-          value={period}
-          onChange={setPeriod}
-          options={PERIODS.map((p) => ({ value: p.id, label: p.label }))}
-          className="w-full sm:w-auto"
-        />
-        <Select
-          aria-label="Sinf"
-          value={classFilter}
-          onChange={(e) => setClassFilter(e.target.value)}
-          className="min-w-0 flex-1 sm:w-44! sm:flex-none"
-        >
-          <option value="all">Barcha sinflar</option>
-          {data.classes.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.grade}-«{c.letter}» sinf
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Fan"
-          value={subjectFilter}
-          onChange={(e) => setSubjectFilter(e.target.value)}
-          className="min-w-0 flex-1 sm:w-48! sm:flex-none"
-        >
-          <option value="all">Barcha fanlar</option>
-          {data.subjects.map((sub) => (
-            <option key={sub.id} value={sub.id}>
-              {sub.name}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <PageHeader title="Reyting" subtitle="Ballar jurnaldagi baho va davomatdan yig‘iladi. O‘quvchi ustiga bosib, uning hisobotini oching">
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="Davr"
+            value={period}
+            onChange={setPeriod}
+            options={PERIODS.map((p) => ({ value: p.id, label: p.label }))}
+            className="w-full sm:w-auto"
+          />
+          <Select
+            aria-label="Sinf"
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+            className="min-w-0 flex-1 sm:w-44! sm:flex-none"
+          >
+            <option value="all">Barcha sinflar</option>
+            {data.classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.grade}-«{c.letter}» sinf
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Fan"
+            value={subjectFilter}
+            onChange={(e) => setSubjectFilter(e.target.value)}
+            className="min-w-0 flex-1 sm:w-48! sm:flex-none"
+          >
+            <option value="all">Barcha fanlar</option>
+            {data.subjects.map((sub) => (
+              <option key={sub.id} value={sub.id}>
+                {sub.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </PageHeader>
 
       {!ranked.length ? (
-        <EmptyState title="O‘quvchi topilmadi" hint="Boshqa sinf yoki davrni tanlab ko‘ring." />
+        <Card>
+          <EmptyState title="O‘quvchi topilmadi" hint="Boshqa sinf yoki davrni tanlab ko‘ring." />
+        </Card>
       ) : (
         <>
           {honoured.length > 0 && (
-            <section className="board mb-6 rounded-xl px-5 py-6 sm:px-8" aria-label="Hurmat taxtasi">
-              <h2 className="font-display text-xl font-semibold text-white">Hurmat taxtasi</h2>
-              <ol className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-3">
-                {honoured.map((s, i) => (
-                  <li key={s.id} className="flex items-start gap-4">
-                    <span
-                      className={cn(
-                        'w-8 shrink-0 text-right font-display text-5xl leading-none font-semibold',
-                        i === 0 ? 'text-chalk' : 'text-white/60',
-                      )}
-                    >
-                      {i + 1}
+            <ol aria-label="Birinchi uch o‘rin" className="mb-5 grid gap-3 sm:grid-cols-3 sm:gap-5">
+              {honoured.map((s, i) => (
+                <li key={s.id} className={cn('flex flex-col', PLACES[i].place)}>
+                  <Card
+                    className={cn(
+                      'flex items-center gap-4 p-4 sm:flex-col sm:gap-3 sm:p-6 sm:text-center',
+                      i === 0 && 'sm:pb-9',
+                    )}
+                  >
+                    <span className="relative shrink-0">
+                      <Avatar name={s.name} size="xl" className={cn('max-sm:h-14! max-sm:w-14! max-sm:text-lg!', i > 0 && 'sm:h-20! sm:w-20!')} />
+                      <span
+                        className={cn(
+                          'absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold ring-3 ring-white dark:ring-surface',
+                          PLACES[i].medal,
+                        )}
+                      >
+                        {i === 0 ? <Crown size={15} aria-hidden /> : i + 1}
+                        {i === 0 && <span className="sr-only">1</span>}
+                      </span>
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => setViewingId(s.id)}
-                        className="cursor-pointer text-left text-lg leading-snug font-semibold text-white underline-offset-4 hover:underline"
+                        className="cursor-pointer text-left leading-snug font-bold text-gray-900 underline-offset-4 hover:text-primary-600 hover:underline sm:text-center sm:text-lg dark:text-white dark:hover:text-primary-300"
                       >
                         {s.name}
                       </button>
-                      <p className="text-sm text-[#cfe0d6]">{className(s.classId)} sinf</p>
-                      <p className="mt-1.5 text-white">
-                        <span className="font-display text-2xl font-semibold tabular-nums">{s.periodPoints}</span>{' '}
-                        <span className="text-sm">ball</span>
-                      </p>
-                      {rewardable.has(s.classId) && (
-                        <button
-                          type="button"
-                          onClick={() => openReward(s)}
-                          aria-label={`${s.name}ga ball berish yoki ayirish`}
-                          className="mt-1 cursor-pointer text-sm font-medium text-chalk underline underline-offset-4 hover:text-white"
-                        >
-                          Ball berish
-                        </button>
-                      )}
+                      <p className="text-[13px] text-gray-500 dark:text-gray-400">{className(s.classId)} sinf</p>
                     </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
+                    <p className="shrink-0 text-right leading-none sm:text-center">
+                      <span className="font-display text-3xl font-extrabold text-gray-900 tabular-nums sm:text-4xl dark:text-white">
+                        {s.periodPoints}
+                      </span>{' '}
+                      <span className="text-sm text-gray-500 max-sm:mt-1 max-sm:block dark:text-gray-400">ball</span>
+                    </p>
+                    {rewardable.has(s.classId) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openReward(s)}
+                        aria-label={`${s.name}ga ball berish yoki ayirish`}
+                        title="Ball berish yoki ayirish"
+                      >
+                        <Plus size={14} aria-hidden /> <span className="max-sm:hidden">Ball</span>
+                      </Button>
+                    )}
+                  </Card>
+                </li>
+              ))}
+            </ol>
           )}
 
           {rest.length > 0 && (
@@ -269,7 +289,7 @@ export default function LeaderboardPage() {
                         >
                           <Avatar name={s.name} size="sm" className="max-sm:hidden" />
                           <span className="min-w-0 leading-tight">
-                            <span className="block font-medium text-gray-900 group-hover:text-primary-600 group-hover:underline dark:text-gray-100 dark:group-hover:text-primary-300">
+                            <span className="block font-semibold text-gray-900 group-hover:text-primary-600 group-hover:underline dark:text-gray-100 dark:group-hover:text-primary-300">
                               {s.name}
                             </span>
                             <span className="text-[13px] text-gray-500 dark:text-gray-400">{className(s.classId)} sinf</span>
@@ -282,7 +302,7 @@ export default function LeaderboardPage() {
                       <td className="hidden px-3 py-2 text-[13px] text-gray-700 md:table-cell dark:text-gray-300">
                         {s.badges.map((b) => badgeDefs.find((d) => d.id === b)?.name ?? b).join(', ')}
                       </td>
-                      <td className="px-3 py-2 text-right text-base font-semibold text-gray-900 tabular-nums dark:text-white">
+                      <td className="px-3 py-2 text-right text-base font-bold text-gray-900 tabular-nums dark:text-white">
                         {s.periodPoints}
                       </td>
                       {canTeach && (
@@ -307,8 +327,8 @@ export default function LeaderboardPage() {
             </Card>
           )}
 
-          <details className="group mt-6 rounded-xl border border-gray-200 bg-white dark:border-edge dark:bg-surface">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-display text-lg font-semibold text-gray-900 dark:text-white">
+          <details className="group mt-5 rounded-xl border border-transparent bg-white shadow-card dark:border-edge dark:bg-surface">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-display text-lg font-bold text-gray-900 dark:text-white">
               Ballar qanday yig‘iladi
               <ChevronDown size={20} className="text-gray-500 transition-transform group-open:rotate-180" aria-hidden />
             </summary>

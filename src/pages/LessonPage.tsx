@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, FileDown, Pencil, Presentation, Trash2 } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Check, FileDown, Pencil, Presentation, Trash2 } from 'lucide-react'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
@@ -8,10 +8,10 @@ import { useAuth } from '../context/AuthContext'
 import { formatDateLong, todayISO } from '../utils/format'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import Chip from '../components/Chip'
 import Modal from '../components/Modal'
+import PageHeader from '../components/PageHeader'
 import { Field, Input, Select, Textarea } from '../components/Field'
-import { ErrorState, Spinner } from '../components/States'
+import { ErrorState, PageState, Spinner } from '../components/States'
 import type { Lesson, LessonStatus, LessonType } from '../types'
 import type { ReactNode } from 'react'
 
@@ -49,6 +49,8 @@ function editStateFrom(lesson: Lesson): EditState {
     lessonType: lesson.lessonType || 'standard',
   }
 }
+
+const MARK = 'rounded-md bg-white/16 px-2 py-0.5 text-sm font-semibold text-white'
 
 /** The lesson plan on paper: the browser's "Save as PDF" renders this layout. Empty parts are left out. */
 function PrintDoc({ lesson }: { lesson: Lesson }) {
@@ -112,7 +114,7 @@ function PrintDoc({ lesson }: { lesson: Lesson }) {
 function Section({ title, empty, children }: { title: string; empty?: boolean; children: ReactNode }) {
   return (
     <section className="grid gap-x-8 gap-y-2 border-b border-gray-200 py-6 first:pt-0 last:border-0 last:pb-0 md:grid-cols-[10rem_1fr] dark:border-edge">
-      <h2 className="font-display text-lg leading-snug font-semibold text-gray-900 dark:text-white">{title}</h2>
+      <h2 className="font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">{title}</h2>
       <div className="max-w-[70ch] text-[15px] leading-relaxed text-gray-700 dark:text-gray-200">
         {empty ? <p className="text-gray-500 dark:text-gray-400">Hali yozilmagan</p> : children}
       </div>
@@ -137,8 +139,8 @@ export default function LessonPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  if (loading) return <Spinner />
-  if (error || !lesson) return <ErrorState message={error ?? 'Dars topilmadi'} onRetry={reload} />
+  if (loading) return <PageState><Spinner /></PageState>
+  if (error || !lesson) return <PageState><ErrorState message={error ?? 'Dars topilmadi'} onRetry={reload} /></PageState>
 
   const canDelete = isAdmin || user?.id === lesson.authorId
   // The author, or any teacher of the same subject
@@ -212,35 +214,30 @@ export default function LessonPage() {
       <PrintDoc lesson={lesson} />
 
       <div className="print:hidden">
-      <Link
-        to={`/lessons/${lesson.grade}`}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-300"
+      <PageHeader
+        back={{ to: `/lessons/${lesson.grade}`, label: `${lesson.grade}-sinf darslari` }}
+        title={lesson.title}
+        subtitle={
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span>
+              {QUARTER_NAMES[lesson.quarter - 1]}, {lesson.order}-dars
+            </span>
+            <span>{lesson.durationMin} daqiqa</span>
+            {lesson.subjectName && <span>{lesson.subjectName}</span>}
+            {isAdmin && lesson.authorName && <span>Muallif: {lesson.authorName}</span>}
+            {lesson.lessonType === 'control' && <span className={MARK}>Oraliq nazorat</span>}
+            {lesson.lessonType === 'practical' && <span className={MARK}>Amaliy ish</span>}
+            {lesson.status !== 'ready' && <span className={MARK}>Qoralama</span>}
+          </p>
+        }
       >
-        <ArrowLeft size={15} /> {lesson.grade}-sinf darslari
-      </Link>
-
-      <header className="mb-6">
-        <h1 className="max-w-3xl font-display text-[28px] leading-tight font-semibold text-gray-900 sm:text-4xl dark:text-white">
-          {lesson.title}
-        </h1>
-        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[15px] text-gray-600 dark:text-gray-300">
-          <span>
-            {QUARTER_NAMES[lesson.quarter - 1]}, {lesson.order}-dars
-          </span>
-          <span>{lesson.durationMin} daqiqa</span>
-          {lesson.subjectName && <span>{lesson.subjectName}</span>}
-          {isAdmin && lesson.authorName && <span>Muallif: {lesson.authorName}</span>}
-          {lesson.lessonType === 'control' && <Chip tone="purple">Oraliq nazorat</Chip>}
-          {lesson.lessonType === 'practical' && <Chip tone="primary">Amaliy ish</Chip>}
-          {lesson.status !== 'ready' && <Chip tone="amber">Qoralama</Chip>}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={() => navigate(`/lessons/${lesson.id}/presentation`)}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="gold" onClick={() => navigate(`/lessons/${lesson.id}/presentation`)}>
             <Presentation size={17} aria-hidden /> Taqdimotni boshlash
           </Button>
           {canEdit && (
             <Button
-              variant="outline"
+              variant="glass"
               onClick={() => {
                 setEdit(editStateFrom(lesson))
                 setSaveError(null)
@@ -249,12 +246,12 @@ export default function LessonPage() {
               <Pencil size={16} aria-hidden /> Tahrirlash
             </Button>
           )}
-          <Button variant="outline" onClick={printLesson} title="Ochilgan oynada «PDF sifatida saqlash»ni tanlang">
+          <Button variant="glass" onClick={printLesson} title="Ochilgan oynada «PDF sifatida saqlash»ni tanlang">
             <FileDown size={17} aria-hidden /> PDF saqlash
           </Button>
           {canDelete && (
             <Button
-              variant="ghost"
+              variant="glass"
               onClick={() => {
                 setDeleteError(null)
                 setDeleteModal(true)
@@ -264,7 +261,7 @@ export default function LessonPage() {
             </Button>
           )}
         </div>
-      </header>
+      </PageHeader>
 
       <Card className="p-5 sm:p-8">
         <Section title="Dars maqsadi" empty={!lesson.objective}>
@@ -313,7 +310,7 @@ export default function LessonPage() {
         </Section>
 
         <Section title="Amaliy topshiriqlar" empty={!lesson.practice.length}>
-          <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-gray-500">
+          <ol className="list-decimal space-y-2 pl-5 marker:font-bold marker:text-primary-600 dark:marker:text-primary-300">
             {lesson.practice.map((p, i) => (
               <li key={i} className="pl-1.5">
                 {p}

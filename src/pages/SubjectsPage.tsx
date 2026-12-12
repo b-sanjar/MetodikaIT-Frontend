@@ -23,7 +23,7 @@ import { Field, Input, Select, Textarea } from '../components/Field'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
-import { EmptyState, ErrorState, Spinner } from '../components/States'
+import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import { cn } from '../utils/cn'
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -132,8 +132,8 @@ export default function SubjectsPage() {
     }
   }
 
-  if (loading) return <Spinner />
-  if (error) return <ErrorState message={error} onRetry={reload} />
+  if (loading) return <PageState><Spinner /></PageState>
+  if (error) return <PageState><ErrorState message={error} onRetry={reload} /></PageState>
 
   return (
     <div>
@@ -142,18 +142,17 @@ export default function SubjectsPage() {
         subtitle="Maktabda o‘qitiladigan fanlar"
         actions={
           isAdmin && (
-            <Button onClick={openAdd}>
-              <Plus size={16} /> Fan qo‘shish
+            <Button variant="gold" onClick={openAdd}>
+              <Plus size={18} aria-hidden /> Fan qo‘shish
             </Button>
           )
         }
       />
 
       {!subjects?.length ? (
-        <EmptyState
-          title="Hozircha fanlar mavjud emas"
-          hint="«Fan qo‘shish» tugmasi bilan birinchi fanni kiriting."
-        />
+        <Card>
+          <EmptyState title="Hali fan qo‘shilmagan" hint="«Fan qo‘shish» tugmasi bilan birinchi fanni kiriting." />
+        </Card>
       ) : (
         <Card className="overflow-hidden">
           <ul>
@@ -161,9 +160,16 @@ export default function SubjectsPage() {
               const Icon = ICON_MAP[sub.icon] || BookOpen
               return (
                 <li key={sub.id} className="flex items-center gap-3.5 py-3 pr-2 pl-4 sm:gap-5 sm:pr-3 sm:pl-5 border-b border-gray-200 last:border-0 dark:border-edge">
-                  <Icon size={24} aria-hidden className={cn('shrink-0', COLOR_CLASSES[sub.color] ?? COLOR_CLASSES.indigo)} />
+                  <span
+                    className={cn(
+                      'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gray-100 dark:bg-surface-3',
+                      COLOR_CLASSES[sub.color] ?? COLOR_CLASSES.indigo,
+                    )}
+                  >
+                    <Icon size={24} aria-hidden />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-base font-medium text-gray-900 dark:text-white">{sub.name}</h2>
+                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">{sub.name}</h2>
                     {sub.description && (
                       <p className="line-clamp-2 text-sm text-gray-600 dark:text-gray-300">{sub.description}</p>
                     )}
@@ -300,7 +306,7 @@ export default function SubjectsPage() {
               Haqiqatan ham <strong className="text-gray-900 dark:text-white">«{removing.name}»</strong> fanini o‘chirmoqchimisiz?
             </p>
             {removing.teacherCount && removing.teacherCount > 0 ? (
-              <p className="rounded-lg bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400">
+              <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300">
                 Diqqat: Ushbu fanga {removing.teacherCount} nafar o‘qituvchi biriktirilgan. Fanni o‘chirish uchun avval ularni boshqa fanga o‘tkazishingiz kerak.
               </p>
             ) : null}

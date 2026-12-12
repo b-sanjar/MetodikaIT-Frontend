@@ -1,20 +1,29 @@
 import { Link } from 'react-router-dom'
+import type { LucideIcon } from 'lucide-react'
+import Card from './Card'
+import { cn } from '../utils/cn'
 
 interface Props {
   to: string
   label: string
-  value: string
+  value: number
+  icon: LucideIcon
+  /** Background and text colour of the icon */
+  tone: string
 }
 
-/** One cell of a counts strip; place several in a grid with `gap-px` so the gaps draw the rules. */
-export default function StatCard({ to, label, value }: Props) {
+export default function StatCard({ to, label, value, icon: Icon, tone }: Props) {
   return (
-    <Link
-      to={to}
-      className="flex items-baseline gap-2 bg-white px-4 py-3.5 transition-colors hover:bg-primary-50 dark:bg-surface dark:hover:bg-surface-2"
-    >
-      <span className="font-display text-2xl font-semibold text-gray-900 tabular-nums dark:text-white">{value}</span>
-      <span className="text-sm text-gray-500 dark:text-gray-400">{label}</span>
-    </Link>
+    <Card hover>
+      <Link to={to} className="flex items-center gap-3.5 rounded-xl p-4 sm:p-5">
+        <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-lg', tone)}>
+          <Icon size={22} aria-hidden />
+        </span>
+        <span className="min-w-0 leading-tight">
+          <span className="block font-display text-2xl font-extrabold text-gray-900 tabular-nums dark:text-white">{value}</span>
+          <span className="block truncate text-[13px] text-gray-500 dark:text-gray-400">{label}</span>
+        </span>
+      </Link>
+    </Card>
   )
 }

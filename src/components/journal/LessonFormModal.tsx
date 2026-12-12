@@ -115,7 +115,7 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
                   className={cn(
                     'flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors',
                     active
-                      ? 'border-primary-600 bg-primary-50 outline outline-primary-600 dark:border-chalk dark:bg-chalk/10 dark:outline-chalk'
+                      ? 'border-primary-600 bg-primary-50 outline outline-primary-600 dark:border-primary-400 dark:bg-primary-400/10 dark:outline-primary-400'
                       : 'border-gray-300 hover:border-gray-500 dark:border-edge dark:hover:border-gray-500',
                   )}
                 >

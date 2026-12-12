@@ -14,7 +14,7 @@ export default function Segmented<T extends string | number>({ label, value, opt
     <div
       role="group"
       aria-label={label}
-      className={cn('flex rounded-lg border border-gray-300 bg-white p-0.5 dark:border-edge dark:bg-surface', className)}
+      className={cn('flex rounded-lg bg-white p-1 shadow-[inset_0_0_0_1px_var(--color-gray-200)] dark:bg-surface dark:shadow-[inset_0_0_0_1px_var(--color-edge)]', className)}
     >
       {options.map((o) => (
         <button
@@ -24,9 +24,9 @@ export default function Segmented<T extends string | number>({ label, value, opt
           aria-pressed={o.value === value}
           aria-label={o.short ? o.label : undefined}
           className={cn(
-            'h-8 flex-1 cursor-pointer rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+            'h-9 flex-1 cursor-pointer rounded-md px-3 text-[13px] font-semibold whitespace-nowrap transition-colors',
             o.value === value
-              ? 'bg-primary-600 text-white dark:bg-chalk dark:text-ink'
+              ? 'bg-primary-600 text-white dark:bg-primary-500 dark:text-white'
               : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/8 dark:hover:text-gray-100',
           )}
         >

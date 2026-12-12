@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileCheck, Plus, Trash2 } from 'lucide-react'
+import { FileCheck, Plus, Trash2 } from 'lucide-react'
 import type { Lesson, LessonType } from '../types'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
@@ -14,7 +14,7 @@ import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import Segmented from '../components/Segmented'
 import { Field, Input, Select } from '../components/Field'
-import { EmptyState, ErrorState, Spinner } from '../components/States'
+import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import { cn } from '../utils/cn'
 
 const LESSON_TYPES: { value: LessonType; label: string; hint: string }[] = [
@@ -53,10 +53,10 @@ export default function GradeDetailPage() {
     return { lessons, quarters, subjects }
   }, [grade])
 
-  if (loading) return <Spinner />
-  if (error || !data) return <ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} />
+  if (loading) return <PageState><Spinner /></PageState>
+  if (error || !data) return <PageState><ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} /></PageState>
   if (!data.lessons.length && !canTeach)
-    return <EmptyState title={`${grade}-sinf uchun darslar topilmadi`} hint="Sinf raqamini tekshiring" />
+    return <PageState><EmptyState title={`${grade}-sinf uchun darslar topilmadi`} hint="Sinf raqamini tekshiring" /></PageState>
 
   // Determine teacher's assigned subjects
   const teacherSubjectIds = Array.isArray(user?.subjectIds) && user.subjectIds.length
@@ -125,54 +125,48 @@ export default function GradeDetailPage() {
 
   return (
     <div>
-      <Link
-        to="/lessons"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-300"
-      >
-        <ArrowLeft size={15} /> Barcha sinflar
-      </Link>
-
       <PageHeader
+        back={{ to: '/lessons', label: 'Barcha sinflar' }}
         title={`${grade}-sinf darslari`}
         subtitle={`O‘quv yili uchun ${data.lessons.length} ta dars ishlanmasi`}
         actions={
           canTeach && (
-            <Button onClick={openAdd}>
-              <Plus size={16} aria-hidden /> Dars qo‘shish
+            <Button variant="gold" onClick={openAdd}>
+              <Plus size={18} aria-hidden /> Dars qo‘shish
             </Button>
           )
         }
-      />
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Segmented
+            label="Chorak"
+            value={quarter}
+            onChange={setQuarter}
+            options={QUARTER_NAMES.map((name, i) => ({ value: i + 1, label: name, short: name.split(' ')[0] }))}
+          />
+          {data.subjects.length > 0 && (
+            <Select
+              aria-label="Fan"
+              value={selectedSubject}
+              onChange={(e) => setSelectedSubject(e.target.value)}
+              className="sm:w-64!"
+            >
+              <option value="all">Barcha fanlar</option>
+              {data.subjects.map((sub) => {
+                const count = data.lessons.filter((l) => l.subjectId === sub.id && l.quarter === quarter).length
+                return (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.name}
+                    {count > 0 ? ` (${count})` : ''}
+                  </option>
+                )
+              })}
+            </Select>
+          )}
+        </div>
+      </PageHeader>
 
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Segmented
-          label="Chorak"
-          value={quarter}
-          onChange={setQuarter}
-          options={QUARTER_NAMES.map((name, i) => ({ value: i + 1, label: name, short: name.split(' ')[0] }))}
-        />
-        {data.subjects.length > 0 && (
-          <Select
-            aria-label="Fan"
-            value={selectedSubject}
-            onChange={(e) => setSelectedSubject(e.target.value)}
-            className="sm:w-64!"
-          >
-            <option value="all">Barcha fanlar</option>
-            {data.subjects.map((sub) => {
-              const count = data.lessons.filter((l) => l.subjectId === sub.id && l.quarter === quarter).length
-              return (
-                <option key={sub.id} value={sub.id}>
-                  {sub.name}
-                  {count > 0 ? ` (${count})` : ''}
-                </option>
-              )
-            })}
-          </Select>
-        )}
-      </div>
-
-      <div className={cn('grid grid-cols-1 items-start gap-6', skills.length > 0 && 'lg:grid-cols-[1fr_300px]')}>
+      <div className={cn('grid grid-cols-1 items-start gap-5', skills.length > 0 && 'lg:grid-cols-[1fr_300px]')}>
         {lessons.length === 0 ? (
           <Card>
             <EmptyState
@@ -193,14 +187,13 @@ export default function GradeDetailPage() {
                   key={lesson.id}
                   className="group relative flex items-center gap-3 border-b border-gray-200 pr-2 pl-4 transition-colors last:border-0 hover:bg-primary-50 sm:gap-4 sm:pr-3 sm:pl-5 dark:border-edge dark:hover:bg-surface-2"
                 >
-                  <span className="w-7 shrink-0 text-right font-display text-xl font-semibold text-gray-500 tabular-nums dark:text-gray-400">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-base font-bold text-primary-700 tabular-nums dark:bg-primary-400/15 dark:text-primary-200">
                     {lesson.order}
                   </span>
-                  <span aria-hidden className="w-px self-stretch bg-margin/60" />
                   <div className="min-w-0 flex-1 py-3.5">
                     <Link
                       to={`/lessons/${lesson.id}`}
-                      className="text-[15px] font-medium text-gray-900 after:absolute after:inset-0 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-300"
+                      className="text-[15px] font-semibold text-gray-900 after:absolute after:inset-0 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-300"
                     >
                       {lesson.title}
                     </Link>
@@ -241,10 +234,10 @@ export default function GradeDetailPage() {
 
         {skills.length > 0 && (
           <Card className="p-5">
-            <h2 className="font-display text-lg leading-snug font-semibold text-gray-900 dark:text-white">
+            <h2 className="font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">
               Chorak oxirida o‘quvchi biladi
             </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-gray-700 marker:text-margin dark:text-gray-300">
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-gray-700 marker:text-primary-500 dark:text-gray-300">
               {skills.map((s) => (
                 <li key={s}>{s}</li>
               ))}
@@ -268,7 +261,7 @@ export default function GradeDetailPage() {
               placeholder="Masalan: Scratchda o‘yin va animatsiya yaratish"
               required
               autoFocus
-                          />
+            />
           </Field>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -311,7 +304,7 @@ export default function GradeDetailPage() {
                   className={cn(
                     'cursor-pointer rounded-lg border px-3.5 py-2.5 text-left transition-colors',
                     newLessonType === t.value
-                      ? 'border-primary-600 bg-primary-50 outline outline-primary-600 dark:border-chalk dark:bg-chalk/10 dark:outline-chalk'
+                      ? 'border-primary-600 bg-primary-50 outline outline-primary-600 dark:border-primary-400 dark:bg-primary-400/10 dark:outline-primary-400'
                       : 'border-gray-300 hover:border-gray-500 dark:border-edge dark:hover:border-gray-500',
                   )}
                 >
@@ -327,7 +320,7 @@ export default function GradeDetailPage() {
           </p>
 
           {saveError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-50/80 p-3 text-xs font-semibold text-red-700 dark:border-red-500/20 dark:bg-red-950/40 dark:text-red-300">
+            <div className="text-sm text-red-600 dark:text-red-300" role="alert">
               {saveError}
             </div>
           )}
@@ -339,7 +332,6 @@ export default function GradeDetailPage() {
             <Button
               type="submit"
               disabled={saving || !ownSubjects.length}
-              
             >
               {saving ? 'Qo‘shilmoqda…' : 'Dars qo‘shish'}
             </Button>

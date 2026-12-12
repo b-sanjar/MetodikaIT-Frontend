@@ -9,6 +9,7 @@ import { currentSchoolYear } from '../utils/schoolYear'
 import Brand from '../components/Brand'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import AuthLayout from '../layouts/AuthLayout'
 import Segmented from '../components/Segmented'
 import StudentQuarterChart from '../components/StudentQuarterChart'
 import { Field, Input, Select } from '../components/Field'
@@ -20,10 +21,10 @@ import type { LeaderboardPeriod, PublicMeta, PublicStudentData } from '../types'
 type Tab = 'grades' | 'ranking' | 'points'
 type Scope = 'school' | 'parallel' | 'class'
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'grades', label: 'Baho va davomat' },
-  { id: 'ranking', label: 'Reyting' },
-  { id: 'points', label: 'Ballar tarixi' },
+const TABS: { value: Tab; label: string; short?: string }[] = [
+  { value: 'grades', label: 'Baho va davomat', short: 'Baholar' },
+  { value: 'ranking', label: 'Reyting' },
+  { value: 'points', label: 'Ballar tarixi', short: 'Ballar' },
 ]
 
 const PERIODS: { value: LeaderboardPeriod; label: string }[] = [
@@ -33,8 +34,8 @@ const PERIODS: { value: LeaderboardPeriod; label: string }[] = [
   { value: 'week', label: 'Hafta' },
 ]
 
-const COVER_BUTTON =
-  'flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-cover-ink transition-colors hover:bg-white/10 hover:text-white'
+const HEADER_BUTTON =
+  'flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/85 transition-colors hover:bg-white/14 hover:text-white'
 
 export default function ParentPortalPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -152,66 +153,57 @@ export default function ParentPortalPage() {
 
   if (!student)
     return (
-      <div className="cover relative flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 hidden w-14 border-r border-cover-edge bg-cover-2 sm:block"
-        />
-        <div className="relative w-full max-w-md">
-          <div className="mb-7 flex justify-center text-white">
-            <Brand />
-          </div>
-          {loadingVerify && api.hasParentSession() ? (
-            <Card className="p-6">
-              <Spinner label="Kundalik ochilmoqda…" />
-            </Card>
-          ) : (
-            <Card className="p-6 sm:p-8">
-              <h1 className="font-display text-2xl leading-tight font-semibold text-gray-900 dark:text-white">
-                Farzandingiz kundaligi
-              </h1>
-              <p className="mt-2 text-[15px] text-gray-600 dark:text-gray-300">
-                Baholar, davomat va reytingni ko‘rish uchun sinf rahbari bergan kodni kiriting.
-              </p>
-              <form onSubmit={handleVerify} className="mt-6 flex flex-col gap-4">
-                <Field label="O‘quvchi kodi">
-                  <Input
-                    type="text"
-                    value={pinInput}
-                    onChange={(e) => {
-                      setPinInput(e.target.value.toUpperCase())
-                      setVerifyError(null)
-                    }}
-                    placeholder="masalan, AB-12345"
-                    autoFocus
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    required
-                    className="h-13! text-center font-display text-2xl! font-semibold tracking-wide placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal"
-                  />
-                </Field>
-                {verifyError && (
-                  <p role="alert" className="text-sm text-red-600 dark:text-red-300">
-                    {verifyError}
-                  </p>
-                )}
-                <Button type="submit" size="lg" disabled={loadingVerify} className="w-full">
-                  {loadingVerify ? 'Kod tekshirilmoqda…' : 'Kundalikni ochish'}
-                </Button>
-              </form>
-              <p className="mt-5 text-sm text-gray-600 dark:text-gray-300">
-                Kod sizda bo‘lmasa, sinf rahbaridan so‘rang.
-              </p>
-            </Card>
-          )}
-          <p className="mt-6 text-center text-sm">
-            <Link to="/login" className="text-cover-ink underline underline-offset-4 hover:text-white">
-              O‘qituvchilar uchun kirish
-            </Link>
-          </p>
-        </div>
-      </div>
+      <AuthLayout>
+        {loadingVerify && api.hasParentSession() ? (
+          <Card className="p-6">
+            <Spinner label="Kundalik ochilmoqda…" />
+          </Card>
+        ) : (
+          <Card className="p-6 sm:p-8">
+            <h1 className="font-display text-3xl leading-tight font-extrabold text-gray-900 dark:text-white">
+              Farzandingiz kundaligi
+            </h1>
+            <p className="mt-2 text-[15px] text-gray-600 dark:text-gray-300">
+              Baholar, davomat va reytingni ko‘rish uchun sinf rahbari bergan kodni kiriting.
+            </p>
+            <form onSubmit={handleVerify} className="mt-6 flex flex-col gap-4">
+              <Field label="O‘quvchi kodi">
+                <Input
+                  type="text"
+                  value={pinInput}
+                  onChange={(e) => {
+                    setPinInput(e.target.value.toUpperCase())
+                    setVerifyError(null)
+                  }}
+                  placeholder="masalan, AB-12345"
+                  autoFocus
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  required
+                  className="h-13! text-center font-display text-2xl! font-bold tracking-wide placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal"
+                />
+              </Field>
+              {verifyError && (
+                <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+                  {verifyError}
+                </p>
+              )}
+              <Button type="submit" size="lg" disabled={loadingVerify} className="w-full">
+                {loadingVerify ? 'Kod tekshirilmoqda…' : 'Kundalikni ochish'}
+              </Button>
+            </form>
+            <p className="mt-5 text-sm text-gray-600 dark:text-gray-300">
+              Kod sizda bo‘lmasa, sinf rahbaridan so‘rang.
+            </p>
+          </Card>
+        )}
+        <p className="mt-6 text-center text-sm">
+          <Link to="/login" className="font-semibold text-primary-600 underline underline-offset-4 hover:text-primary-700 dark:text-primary-300">
+            O‘qituvchilar uchun kirish
+          </Link>
+        </p>
+      </AuthLayout>
     )
 
   const ranks = [
@@ -221,8 +213,8 @@ export default function ParentPortalPage() {
   ]
 
   return (
-    <div className="sheet min-h-screen">
-      <header className="cover">
+    <div className="min-h-screen bg-paper">
+      <header className="hero on-hero pb-20">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 text-white sm:px-6">
           <Brand />
           <div className="flex">
@@ -231,19 +223,19 @@ export default function ParentPortalPage() {
               onClick={toggle}
               aria-label={theme === 'dark' ? 'Yorug‘ rejimga o‘tish' : 'Qorong‘u rejimga o‘tish'}
               title={theme === 'dark' ? 'Yorug‘ rejimga o‘tish' : 'Qorong‘u rejimga o‘tish'}
-              className={COVER_BUTTON}
+              className={HEADER_BUTTON}
             >
               {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
             </button>
-            <button type="button" onClick={handleLogout} className={COVER_BUTTON}>
+            <button type="button" onClick={handleLogout} className={HEADER_BUTTON}>
               Chiqish <LogOut size={16} aria-hidden />
             </button>
           </div>
         </div>
 
         <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-6 sm:pt-6">
-          <h1 className="font-display text-3xl leading-tight font-semibold text-white sm:text-4xl">{student.name}</h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
+          <h1 className="font-display text-3xl leading-tight font-extrabold text-balance text-white sm:text-4xl">{student.name}</h1>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-white/85">
             <span>{student.className} sinf</span>
             <span>Kodi {student.code}</span>
             <button
@@ -256,55 +248,48 @@ export default function ParentPortalPage() {
             </button>
           </p>
 
-          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-cover-edge pt-4 sm:grid-cols-4">
-            <div>
-              <dt className="text-sm">To‘plagan bali</dt>
-              <dd className="font-display text-2xl font-semibold text-chalk tabular-nums">{student.points}</dd>
-            </div>
-            {ranks.map(({ label, rank }) => (
-              <div key={label}>
-                <dt className="text-sm">{label}</dt>
-                <dd className="text-sm">
-                  <span className="font-display text-2xl font-semibold text-white tabular-nums">{rank.position}-o‘rin</span>{' '}
-                  <span className="whitespace-nowrap">{rank.total} tadan</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          {/* Index tabs of the diary: the open one is the same paper as the page */}
-          <nav aria-label="Kundalik bo‘limlari" className="-mx-1 mt-6 flex gap-1 overflow-x-auto px-1">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                aria-current={activeTab === t.id ? 'page' : undefined}
-                className={cn(
-                  'h-11 shrink-0 cursor-pointer rounded-t-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-5 sm:text-[15px]',
-                  activeTab === t.id
-                    ? 'bg-paper text-gray-900 dark:bg-ink dark:text-white'
-                    : 'text-cover-ink hover:bg-white/10 hover:text-white',
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="relative mx-auto -mt-14 max-w-5xl space-y-5 px-4 pb-10 sm:px-6">
+        <dl className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          <Card className="flex flex-col-reverse justify-end p-4 sm:p-5">
+            <dt className="text-[13px] text-gray-600 dark:text-gray-300">To‘plagan bali</dt>
+            <dd className="font-display text-3xl font-extrabold text-primary-600 tabular-nums dark:text-primary-300">{student.points}</dd>
+          </Card>
+          {ranks.map(({ label, rank }) => (
+            <Card key={label} className="flex flex-col-reverse justify-end p-4 sm:p-5">
+              <dt className="text-[13px] text-gray-600 dark:text-gray-300">
+                {label}, {rank.total} tadan
+              </dt>
+              <dd className="font-display text-3xl font-extrabold text-gray-900 tabular-nums dark:text-white">
+                {rank.position}
+                <span className="text-lg font-bold">-o‘rin</span>
+              </dd>
+            </Card>
+          ))}
+        </dl>
+
+        <Segmented
+          label="Kundalik bo‘limlari"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={TABS}
+          className="w-full sm:w-fit"
+        />
+
         {activeTab === 'grades' && (
-          <StudentQuarterChart
-            report={yearReport.data}
-            loading={yearReport.loading}
-            error={yearReport.error}
-            onRetry={yearReport.reload}
-            schoolYear={schoolYear}
-            onYearChange={setSchoolYear}
-            defaultQuarter={quarter}
-          />
+          <Card className="p-4 sm:p-6">
+            <StudentQuarterChart
+              report={yearReport.data}
+              loading={yearReport.loading}
+              error={yearReport.error}
+              onRetry={yearReport.reload}
+              schoolYear={schoolYear}
+              onYearChange={setSchoolYear}
+              defaultQuarter={quarter}
+            />
+          </Card>
         )}
 
         {activeTab === 'ranking' && (
@@ -356,7 +341,7 @@ export default function ParentPortalPage() {
                 <Card className="overflow-hidden">
                   <table className="w-full text-[15px]">
                     <thead>
-                      <tr className="border-b border-gray-300 text-left text-[13px] text-gray-600 dark:border-edge dark:text-gray-300">
+                      <tr className="border-b border-gray-200 text-left text-[13px] text-gray-600 dark:border-edge dark:text-gray-300">
                         <th className="w-16 px-4 py-2.5 font-medium">O‘rin</th>
                         <th className="px-2 py-2.5 font-medium">O‘quvchi</th>
                         <th className="px-2 py-2.5 font-medium">Sinf</th>
@@ -371,14 +356,14 @@ export default function ParentPortalPage() {
                             key={item.studentId}
                             className={cn(
                               'border-b border-gray-200 last:border-0 dark:border-edge',
-                              isChild && 'bg-primary-50 font-semibold dark:bg-chalk/15',
+                              isChild && 'bg-primary-50 font-semibold dark:bg-primary-400/15',
                             )}
                           >
-                            <td className="px-4 py-2.5 font-display font-semibold tabular-nums">{item.position}</td>
+                            <td className="px-4 py-2.5 font-display font-bold tabular-nums">{item.position}</td>
                             <td className="px-2 py-2.5 text-gray-900 dark:text-white">
                               {item.name}
                               {isChild && (
-                                <span className="ml-2 text-[13px] font-medium whitespace-nowrap text-primary-700 dark:text-chalk">
+                                <span className="ml-2 text-[13px] font-medium whitespace-nowrap text-primary-700 dark:text-primary-300">
                                   farzandingiz
                                 </span>
                               )}
@@ -409,7 +394,7 @@ export default function ParentPortalPage() {
                   >
                     <span
                       className={cn(
-                        'w-11 shrink-0 text-right font-display text-lg font-semibold tabular-nums',
+                        'w-11 shrink-0 text-right font-display text-lg font-bold tabular-nums',
                         ev.delta > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300',
                       )}
                     >

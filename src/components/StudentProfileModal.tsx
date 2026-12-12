@@ -127,7 +127,7 @@ export default function StudentProfileModal({
     <Modal open title={activeStudent.name} subtitle={`${classDisplay} o‘quvchisi`} onClose={onClose} size="3xl">
       <div className="flex flex-col gap-7">
         <section className="grid gap-5 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_320px]">
-          <Avatar name={activeStudent.name} size="xl" className="hidden sm:inline-flex" />
+          <Avatar name={activeStudent.name} size="xl" className="max-sm:hidden" />
           <div className="flex flex-col justify-center gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <RankBadge rank={rank} />
@@ -162,12 +162,12 @@ export default function StudentProfileModal({
 
           <div className="flex flex-col justify-center sm:col-span-2 lg:col-span-1">
             <p className="flex items-baseline gap-1.5">
-              <span className="font-display text-4xl leading-none font-semibold text-gray-900 tabular-nums dark:text-white">
+              <span className="font-display text-4xl leading-none font-extrabold text-gray-900 tabular-nums dark:text-white">
                 {points}
               </span>
               <span className="text-sm text-gray-600 dark:text-gray-300">ball</span>
             </p>
-            <div className="mt-3 h-2 overflow-hidden rounded-sm bg-gray-200 dark:bg-surface-4">
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-surface-4">
               <div className={cn('h-full', rank.bar)} style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-1.5 text-[13px] text-gray-600 dark:text-gray-300">
@@ -189,7 +189,7 @@ export default function StudentProfileModal({
         {!loading && !error && (
           <div className="grid grid-cols-1 gap-8 border-t border-gray-200 pt-6 lg:grid-cols-2 dark:border-edge">
             <section>
-              <h3 className="font-display text-lg font-semibold text-gray-900 dark:text-white">Yutuqlar</h3>
+              <h3 className="font-display text-lg font-bold text-gray-900 dark:text-white">Yutuqlar</h3>
               <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
                 {achievements.length} tadan {unlockedCount} tasi olingan
               </p>
@@ -245,7 +245,7 @@ export default function StudentProfileModal({
             </section>
 
             <section>
-              <h3 className="font-display text-lg font-semibold text-gray-900 dark:text-white">Ballar tarixi</h3>
+              <h3 className="font-display text-lg font-bold text-gray-900 dark:text-white">Ballar tarixi</h3>
               {history.length ? (
                 <>
                   <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">Oxirgi {history.length} ta yozuv</p>

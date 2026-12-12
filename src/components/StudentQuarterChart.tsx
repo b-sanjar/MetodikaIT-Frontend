@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Select } from './Field'
-import { GRADE_TEXT, GRADE_TONES } from './journal/grades'
+import { GRADE_BAR, GRADE_TONES } from './journal/grades'
 import Segmented from './Segmented'
 import { ErrorState, Spinner } from './States'
 import type { StudentYearReport, YearEntry } from '../types'
@@ -28,16 +28,9 @@ const ROMAN = ['I', 'II', 'III', 'IV']
 
 const GRADE_FILL: Record<number, string> = {
   5: 'fill-emerald-600 dark:fill-emerald-400',
-  4: 'fill-primary-600 dark:fill-primary-300',
-  3: 'fill-amber-500 dark:fill-amber-400',
-  2: 'fill-red-600 dark:fill-red-400',
-}
-
-const GRADE_BAR: Record<number, string> = {
-  5: 'bg-emerald-600 dark:bg-emerald-400',
-  4: 'bg-primary-600 dark:bg-primary-300',
-  3: 'bg-amber-500 dark:bg-amber-400',
-  2: 'bg-red-600 dark:bg-red-400',
+  4: 'fill-primary-500 dark:fill-primary-400',
+  3: 'fill-amber-400 dark:fill-amber-300',
+  2: 'fill-red-500 dark:fill-red-400',
 }
 
 const ABSENT = new Set(['kelmadi', 'sababli', 'sababsiz'])
@@ -66,8 +59,9 @@ function Grade({ grade, title, strong }: { grade: number | null; title?: string;
     <span
       title={title}
       className={cn(
-        'inline-flex h-9 w-9 items-center justify-center rounded-md font-display text-xl font-semibold tabular-nums',
-        strong ? GRADE_TONES[grade] : GRADE_TEXT[grade],
+        'inline-flex h-9 w-9 items-center justify-center rounded-md text-base font-bold tabular-nums',
+        GRADE_TONES[grade],
+        strong && 'font-extrabold ring-[1.5px] ring-current ring-inset',
       )}
     >
       {grade}
@@ -157,7 +151,7 @@ export default function StudentQuarterChart({
   return (
     <section className={className} aria-label="Baholar va statistika">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="font-display text-lg font-semibold text-gray-900 dark:text-white">
+        <h3 className="font-display text-lg font-bold text-gray-900 dark:text-white">
           {schoolYearLabel(schoolYear)} o‘quv yili
         </h3>
         <div className="flex flex-wrap items-center gap-2">
@@ -206,7 +200,7 @@ export default function StudentQuarterChart({
               <>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b-2 border-margin text-gray-600 dark:text-gray-300">
+                    <tr className="border-b border-gray-200 dark:border-edge text-gray-600 dark:text-gray-300">
                       <th className="py-2 pr-2 text-left font-medium">Fan</th>
                       {QUARTERS.map((q) => (
                         <th
@@ -257,11 +251,11 @@ export default function StudentQuarterChart({
               </>
             )}
 
-            <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4">
+            <dl className="mt-5 grid grid-cols-2 gap-3">
               {metrics.map((m) => (
-                <div key={m.label}>
+                <div key={m.label} className="rounded-lg bg-gray-50 p-3.5 dark:bg-surface-2">
                   <dt className="text-[13px] text-gray-600 dark:text-gray-300">{m.label}</dt>
-                  <dd className="font-display text-[26px] leading-tight font-semibold text-gray-900 tabular-nums dark:text-white">
+                  <dd className="font-display text-[26px] leading-tight font-extrabold text-gray-900 tabular-nums dark:text-white">
                     {m.value}
                   </dd>
                   <dd className={cn('text-[13px]', m.tone || 'text-gray-500 dark:text-gray-400')}>{m.hint}</dd>
@@ -270,17 +264,17 @@ export default function StudentQuarterChart({
             </dl>
           </div>
 
-          {/* Every grade in order, drawn on squared paper */}
+          {/* Every grade in order, as a line */}
           <figure className="min-w-0">
             {points.length === 0 ? (
-              <div className="sheet flex h-full min-h-56 items-center justify-center rounded-lg border border-gray-200 px-4 dark:border-edge">
-                <p className="max-w-xs rounded bg-paper px-3 py-1 text-center text-sm text-gray-600 dark:text-gray-300">
+              <div className="flex h-full min-h-56 items-center justify-center rounded-lg bg-gray-50 px-4 dark:bg-surface-2">
+                <p className="max-w-xs text-center text-sm text-gray-600 dark:text-gray-300">
                   {stats.lessons ? `${scopeLabel} hali baho qo‘yilmagan.` : `${scopeLabel} hali dars o‘tilmagan.`}
                 </p>
               </div>
             ) : (
               <>
-                <div ref={measure} className="sheet overflow-hidden rounded-lg border border-gray-200 py-2 dark:border-edge">
+                <div ref={measure} className="overflow-hidden rounded-lg bg-gray-50 py-2 dark:bg-surface-2">
                   <svg
                     viewBox={`0 0 ${W} ${H}`}
                     className="w-full select-none"
@@ -289,31 +283,37 @@ export default function StudentQuarterChart({
                   >
                     {[5, 4, 3, 2].map((g) => (
                       <g key={g}>
-                        <line x1={PX - 8} x2={W - 12} y1={y(g)} y2={y(g)} className="stroke-gray-300 dark:stroke-edge" />
+                        <line x1={PX - 8} x2={W - 12} y1={y(g)} y2={y(g)} className="stroke-gray-200 dark:stroke-surface-4" />
                         <text
                           x={PX - 22}
                           y={y(g) + 6}
                           textAnchor="middle"
-                          className="fill-gray-500 font-display text-[17px] font-semibold dark:fill-gray-400"
+                          className="fill-gray-500 font-display text-[17px] font-bold dark:fill-gray-400"
                         >
                           {g}
                         </text>
                       </g>
                     ))}
                     {points.length > 1 && (
-                      <path
-                        d={line}
-                        fill="none"
-                        strokeWidth="2"
-                        strokeLinejoin="round"
-                        className="stroke-primary-600 dark:stroke-gray-300"
-                      />
+                      <>
+                        <path
+                          d={`${line} L ${x(points.length - 1)} ${H - PY} L ${x(0)} ${H - PY} Z`}
+                          className="fill-primary-500/10 dark:fill-primary-400/15"
+                        />
+                        <path
+                          d={line}
+                          fill="none"
+                          strokeWidth="2.5"
+                          strokeLinejoin="round"
+                          className="stroke-primary-500 dark:stroke-primary-400"
+                        />
+                      </>
                     )}
                     {points.map((p, i) => {
                       const r = roomy ? 13 : 6
                       const cx = x(i)
                       const cy = y(p.grade!)
-                      const ring = active === i ? 'stroke-gray-900 dark:stroke-white' : 'stroke-white dark:stroke-ink'
+                      const ring = active === i ? 'stroke-gray-900 dark:stroke-white' : 'stroke-gray-50 dark:stroke-surface-2'
                       return (
                         <g key={p.id} onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} className="cursor-pointer">
                           <rect x={cx - 16} y={0} width={32} height={H} fill="transparent" />
@@ -323,7 +323,7 @@ export default function StudentQuarterChart({
                               y={cy - r - 1}
                               width={(r + 1) * 2}
                               height={(r + 1) * 2}
-                              rx={2}
+                              rx={6}
                               strokeWidth={2.5}
                               className={cn(GRADE_FILL[p.grade!], ring)}
                             />
@@ -335,7 +335,7 @@ export default function StudentQuarterChart({
                               x={cx}
                               y={cy + 5.5}
                               textAnchor="middle"
-                              className="fill-white text-[15px] font-bold dark:fill-ink"
+                              className={cn('text-[15px] font-bold dark:fill-ink', p.grade === 3 ? 'fill-gray-950' : 'fill-white')}
                             >
                               {p.grade}
                             </text>
@@ -361,7 +361,7 @@ export default function StudentQuarterChart({
                   )}
                 </figcaption>
 
-                <div className="mt-3 flex h-3 w-full gap-0.5 overflow-hidden rounded-sm" aria-hidden>
+                <div className="mt-3 flex h-3 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
                   {[5, 4, 3, 2].map(
                     (g) =>
                       stats.counts[g] > 0 && (
@@ -378,7 +378,7 @@ export default function StudentQuarterChart({
                   ))}
                   {points.some((p) => p.lessonType === 'control') && (
                     <li className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-[2px] bg-gray-500" aria-hidden /> oraliq nazorat
+                      <span className="h-2.5 w-2.5 rounded-[3px] bg-gray-500" aria-hidden /> oraliq nazorat
                     </li>
                   )}
                 </ul>

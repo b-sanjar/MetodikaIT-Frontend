@@ -238,7 +238,7 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
                       : 'border-gray-300 bg-white hover:border-gray-500 dark:border-edge dark:bg-surface-2 dark:hover:border-gray-500',
                   )}
                 >
-                  <span className={cn('font-display text-3xl leading-none font-semibold', !isSelected && gradeBtn.tone)}>
+                  <span className={cn('font-display text-3xl leading-none font-bold', !isSelected && gradeBtn.tone)}>
                     {gradeBtn.val}
                   </span>
                   <span className={cn('mt-1.5 text-[13px]', !isSelected && 'text-gray-700 dark:text-gray-200')}>
@@ -259,7 +259,7 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
             type="checkbox"
             checked={needsWork}
             onChange={(e) => setNeedsWork(e.target.checked)}
-            className="h-4.5 w-4.5 accent-primary-600 dark:accent-chalk"
+            className="h-4.5 w-4.5 accent-primary-600 dark:accent-gold"
           />
           <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
             Kamchilik bor, keyingi darsda so‘ralsin

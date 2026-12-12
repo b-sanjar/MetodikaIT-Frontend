@@ -3,6 +3,7 @@
 // ({ detail } messages come from the backend already in Uzbek).
 
 import type {
+  JournalOverview,
   Attendance,
   BadgeDef,
   ClassGroup,
@@ -401,6 +402,10 @@ export function getPointsHistory(studentId: string, limit = 20): Promise<PointsE
 /** All journal entries of one student across every class, ordered by date. */
 export function getStudentYear(studentId: string, schoolYear: number): Promise<StudentYearReport> {
   return request<StudentYearReport>(`/api/students/${encodeURIComponent(studentId)}/year?year=${schoolYear}`)
+}
+
+export function getJournalOverview(quarter: number): Promise<JournalOverview> {
+  return request<JournalOverview>(`/api/journal/overview?quarter=${quarter}`)
 }
 
 export function getClassYear(classId: string, schoolYear: number): Promise<ClassYearGrades> {

@@ -13,7 +13,7 @@ export default function Brand() {
   return (
     <span className="flex items-center gap-2.5">
       <BrandMark />
-      <span className="font-display text-[17px] leading-tight font-semibold">Maktab Metodikasi</span>
+      <span className="font-display text-[17px] leading-tight font-bold">Maktab Metodikasi</span>
     </span>
   )
 }

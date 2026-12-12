@@ -78,6 +78,34 @@ export interface PublicStudentRecentEvent {
   badgeId: string | null
 }
 
+export interface ClassOverview {
+  classId: string
+  lessons: number
+  /** Oraliq nazorat weighs double, like in the quarter grade; null before the first grade */
+  average: number | null
+  attendancePct: number | null
+  counts: Record<5 | 4 | 3 | 2, number>
+  /** Average grade of the latest lessons, oldest first */
+  trend: number[]
+}
+
+export interface JournalOverview {
+  schoolYear: number
+  quarter: number
+  classes: ClassOverview[]
+  /** The last seven days */
+  week: { lessons: number; grades: number; absences: number }
+  recent: {
+    id: string
+    classId: string
+    date: string
+    lessonTitle: string
+    lessonType: LessonType
+    average: number | null
+    absent: number
+  }[]
+}
+
 export interface PublicStudentData {
   id: string
   name: string

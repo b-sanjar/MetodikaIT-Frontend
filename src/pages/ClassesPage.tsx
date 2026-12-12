@@ -6,12 +6,15 @@ import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import ClassBadge from '../components/ClassBadge'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
 import { Field, Input, Select } from '../components/Field'
-import { EmptyState, ErrorState, Spinner } from '../components/States'
+import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import type { ClassGroup } from '../types'
+import { byClass, classLabel } from '../utils/classes'
+import { cn } from '../utils/cn'
 
 interface FormState {
   id?: string
@@ -37,8 +40,8 @@ export default function ClassesPage() {
     return { classes, teachers, students }
   })
 
-  if (loading) return <Spinner />
-  if (error || !data) return <ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} />
+  if (loading) return <PageState><Spinner /></PageState>
+  if (error || !data) return <PageState><ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} /></PageState>
 
   const teacherName = (id: string | null | undefined) => (id ? data.teachers.find((t) => t.id === id)?.name : null)
   const studentCount = (id: string) => data.students.filter((s) => s.classId === id).length
@@ -92,6 +95,7 @@ export default function ClassesPage() {
         actions={
           isAdmin && (
             <Button
+              variant="gold"
               onClick={() => {
                 setForm({
                   grade: 1,
@@ -102,60 +106,71 @@ export default function ClassesPage() {
                 setActionError(null)
               }}
             >
-              <Plus size={16} /> Sinf qo‘shish
+              <Plus size={18} aria-hidden /> Sinf qo‘shish
             </Button>
           )
         }
       />
 
       {!data.classes.length ? (
-        <EmptyState title="Sinflar ro‘yxati bo‘sh" hint="Birinchi sinf guruhini qo‘shing" />
+        <Card>
+          <EmptyState title="Hali sinf ochilmagan" hint="Birinchi sinfni qo‘shing, keyin unga o‘quvchi va o‘qituvchi biriktirasiz." />
+        </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <ul>
-            {data.classes.map((c) => {
-              const label = `${c.grade}-«${c.letter}»`
-              return (
-                <li key={c.id} className="flex items-center gap-3 py-3 pr-2 pl-4 sm:gap-6 sm:pr-3 sm:pl-5 border-b border-gray-200 last:border-0 dark:border-edge">
-                  <h2 className="w-16 shrink-0 font-display text-xl font-semibold whitespace-nowrap sm:w-20 sm:text-2xl text-gray-900 dark:text-white">{label}</h2>
-                  <dl className="grid min-w-0 flex-1 gap-x-6 gap-y-0.5 text-sm sm:grid-cols-[1fr_1fr_7rem]">
+        <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+          {[...data.classes].sort(byClass).map((c) => {
+            const label = classLabel(c)
+            return (
+              <li key={c.id}>
+                <Card className="p-5">
+                  <div className="flex items-center gap-3">
+                    <h2>
+                      <ClassBadge klass={c} />
+                    </h2>
+                    <p className="min-w-0 flex-1 font-bold text-gray-900 dark:text-white">{studentCount(c.id)} o‘quvchi</p>
+                    {isAdmin && (
+                      <RowActions
+                        name={`${label} sinf`}
+                        onEdit={() => {
+                          setForm({
+                            id: c.id,
+                            grade: c.grade,
+                            letter: c.letter,
+                            teacherId: c.teacherId ?? '',
+                            tutorId: c.tutorId ?? '',
+                          })
+                          setActionError(null)
+                        }}
+                        onDelete={() => {
+                          setRemoving(c)
+                          setActionError(null)
+                        }}
+                      />
+                    )}
+                  </div>
+                  <dl className="mt-4 space-y-2 border-t border-gray-200 pt-4 text-sm dark:border-edge">
                     {[
                       ['Rahbari', c.teacherName || teacherName(c.teacherId)],
                       ['Tyutori', c.tutorName || teacherName(c.tutorId)],
-                      ['O‘quvchilar', String(studentCount(c.id))],
                     ].map(([term, value]) => (
-                      <div key={term} className="flex gap-1.5 sm:block">
+                      <div key={term} className="flex justify-between gap-4">
                         <dt className="text-gray-500 dark:text-gray-400">{term}</dt>
-                        <dd className={value ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}>
+                        <dd
+                          className={cn(
+                            'text-right',
+                            value ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400',
+                          )}
+                        >
                           {value || 'belgilanmagan'}
                         </dd>
                       </div>
                     ))}
                   </dl>
-                  {isAdmin && (
-                    <RowActions
-                      name={`${label} sinf`}
-                      onEdit={() => {
-                        setForm({
-                          id: c.id,
-                          grade: c.grade,
-                          letter: c.letter,
-                          teacherId: c.teacherId ?? '',
-                          tutorId: c.tutorId ?? '',
-                        })
-                        setActionError(null)
-                      }}
-                      onDelete={() => {
-                        setRemoving(c)
-                        setActionError(null)
-                      }}
-                    />
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
+                </Card>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       {/* Add / edit */}

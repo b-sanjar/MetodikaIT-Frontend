@@ -90,27 +90,27 @@ export default function PresentationPage() {
 
   if (loading)
     return (
-      <div className="sheet flex min-h-screen items-center justify-center">
+      <div className="bg-paper flex min-h-screen items-center justify-center">
         <Spinner label="Taqdimot tayyorlanmoqda…" />
       </div>
     )
   if (error || !lesson)
     return (
-      <div className="sheet flex min-h-screen items-center justify-center">
+      <div className="bg-paper flex min-h-screen items-center justify-center">
         <ErrorState message={error ?? 'Dars topilmadi'} onRetry={reload} />
       </div>
     )
 
   const slide = slides[index]
 
-  // A click on the left quarter of the board goes back, anywhere else forward.
-  const onBoardClick = (e: MouseEvent<HTMLElement>) => {
+  // A click on the left quarter of the slide goes back, anywhere else forward.
+  const onSlideClick = (e: MouseEvent<HTMLElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
     go(e.clientX - box.left < box.width / 4 ? -1 : 1)
   }
 
   return (
-    <div className="board fixed inset-0 flex flex-col text-white select-none">
+    <div className="hero on-hero fixed inset-0 flex flex-col text-white select-none">
       <header className="flex items-center justify-between gap-4 px-4 py-2 sm:px-8 sm:py-3">
         <p className="truncate text-sm text-white/70 sm:text-base">{slide.kind === 'title' ? '' : lesson.title}</p>
         <div className="flex">
@@ -129,13 +129,13 @@ export default function PresentationPage() {
         </div>
       </header>
 
-      <main onClick={onBoardClick} className="flex-1 cursor-pointer overflow-y-auto px-6 sm:px-16 lg:px-24">
+      <main onClick={onSlideClick} className="flex-1 cursor-pointer overflow-y-auto px-6 sm:px-16 lg:px-24">
         <div key={index} className="animate-slide-in flex min-h-full flex-col justify-center py-6" aria-live="polite">
           {slide.kind === 'title' ? (
             <div className="text-center">
               <p className="text-xl text-white/85 sm:text-3xl">{formatDateLong(todayISO())}</p>
               <p className="mt-10 text-xl text-white/85 sm:mt-14 sm:text-3xl">Mavzu</p>
-              <h1 className="mx-auto mt-2 max-w-5xl font-display text-4xl leading-[1.12] font-semibold text-balance text-chalk sm:text-7xl">
+              <h1 className="mx-auto mt-2 max-w-5xl font-display text-4xl leading-[1.12] font-extrabold text-balance text-gold sm:text-7xl">
                 {slide.title}
               </h1>
               <p className="mt-10 text-lg text-white/85 sm:mt-14 sm:text-2xl">{slide.note}</p>
@@ -143,7 +143,7 @@ export default function PresentationPage() {
           ) : (
             <div className={cn('w-full', slide.kind === 'closing' ? 'text-center' : 'mx-auto max-w-6xl')}>
               {slide.note && <p className="mb-2 text-lg text-white/75 sm:text-2xl">{slide.note}</p>}
-              <h1 className="font-display text-3xl leading-tight font-semibold text-balance text-chalk sm:text-5xl">
+              <h1 className="font-display text-3xl leading-tight font-extrabold text-balance text-gold sm:text-5xl">
                 {slide.title}
               </h1>
               {slide.text && <p className="mt-6 text-2xl leading-snug sm:mt-10 sm:text-4xl sm:leading-snug">{slide.text}</p>}
@@ -151,7 +151,7 @@ export default function PresentationPage() {
                 <ol className="mt-6 space-y-4 sm:mt-10 sm:space-y-6">
                   {slide.items.map((item, i) => (
                     <li key={i} className="flex gap-4 text-xl leading-snug sm:gap-6 sm:text-3xl sm:leading-snug">
-                      <span aria-hidden className="w-7 shrink-0 text-right font-display font-semibold text-chalk sm:w-10">
+                      <span aria-hidden className="w-7 shrink-0 text-right font-display font-bold text-gold sm:w-10">
                         {slide.numbered ? `${i + 1}.` : '✓'}
                       </span>
                       <span>{item}</span>
@@ -164,7 +164,7 @@ export default function PresentationPage() {
         </div>
       </main>
 
-      <footer className="flex items-center gap-3 border-t border-white/20 px-3 py-2 sm:gap-4 sm:px-8">
+      <footer className="flex items-center gap-3 border-t border-white/15 px-3 py-2 sm:gap-4 sm:px-8">
         <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label="Oldingi slayd" className={BUTTON}>
           <ChevronLeft size={24} aria-hidden />
         </button>
@@ -180,8 +180,8 @@ export default function PresentationPage() {
             >
               <span
                 className={cn(
-                  'block h-1 rounded-sm transition-colors',
-                  i <= index ? 'bg-chalk' : 'bg-white/25 group-hover:bg-white/50',
+                  'block h-1.5 rounded-full transition-colors',
+                  i <= index ? 'bg-gold' : 'bg-white/25 group-hover:bg-white/50',
                 )}
               />
             </button>

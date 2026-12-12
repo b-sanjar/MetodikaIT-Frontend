@@ -27,7 +27,7 @@ function ServerColdStartBanner() {
       role="status"
       className="fixed inset-x-4 bottom-18 z-50 flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 shadow-(--shadow-sheet) sm:right-4 sm:left-auto sm:max-w-sm lg:bottom-4 dark:border-edge dark:bg-surface-2 dark:text-gray-100"
     >
-      <LoaderCircle size={18} className="shrink-0 animate-spin text-primary-600 dark:text-chalk" aria-hidden />
+      <LoaderCircle size={18} className="shrink-0 animate-spin text-primary-600 dark:text-primary-300" aria-hidden />
       <span>Server ishga tushmoqda. Bu bir daqiqagacha vaqt olishi mumkin, sahifani yopmang.</span>
     </div>
   )

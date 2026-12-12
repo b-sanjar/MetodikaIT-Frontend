@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Check, Link2, Pencil, Plus, Search } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
@@ -6,12 +7,13 @@ import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import ClassBadge from '../components/ClassBadge'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import StudentEditModal from '../components/StudentEditModal'
 import StudentProfileModal from '../components/StudentProfileModal'
 import { Field, Input, Select } from '../components/Field'
-import { EmptyState, ErrorState, Spinner } from '../components/States'
+import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import type { Student } from '../types'
 
 interface FormState {
@@ -28,7 +30,10 @@ export default function StudentsPage() {
   const [classFilter, setClassFilter] = useState('all')
   const [form, setForm] = useState<FormState | null>(null)
   const [editing, setEditing] = useState<Student | null>(null)
-  const [viewingId, setViewingId] = useState<string | null>(null)
+  // The open profile is in the address, so the quick search and the home page can link to it.
+  const [params, setParams] = useSearchParams()
+  const viewingId = params.get('student')
+  const setViewingId = (id: string | null) => setParams(id ? { student: id } : {}, { replace: true })
   const [copied, setCopied] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -50,8 +55,8 @@ export default function StudentsPage() {
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [data, query, classFilter])
 
-  if (loading) return <Spinner />
-  if (error || !data) return <ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} />
+  if (loading) return <PageState><Spinner /></PageState>
+  if (error || !data) return <PageState><ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} /></PageState>
 
   // Permission check: only admin, class teacher (rahbar) or tutor can manage students of a class
   const canManageClass = (classId: string) => {
@@ -73,8 +78,9 @@ export default function StudentsPage() {
 
   const isLeader = (s: Student) => data.classes.some((c) => c.id === s.classId && c.leaderId === s.id)
 
+  const classOf = (id: string) => data.classes.find((k) => k.id === id)
   const className = (id: string) => {
-    const c = data.classes.find((k) => k.id === id)
+    const c = classOf(id)
     return c ? `${c.grade}-«${c.letter}»` : '—'
   }
 
@@ -110,66 +116,69 @@ export default function StudentsPage() {
         actions={
           canAddStudent && (
             <Button
+              variant="gold"
               onClick={() => {
                 setForm({ name: '', classId: manageableClasses[0]?.id ?? '' })
                 setActionError(null)
               }}
             >
-              <Plus size={16} /> O‘quvchi qo‘shish
+              <Plus size={18} aria-hidden /> O‘quvchi qo‘shish
             </Button>
           )
         }
-      />
-
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="O‘quvchini qidirish"
-            placeholder="Ism bo‘yicha qidirish"
-            className="pl-9"
-          />
-        </div>
-        <Select aria-label="Sinf" value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="sm:w-52!">
-          <option value="all">Barcha sinflar</option>
-          {user?.role === 'teacher' && manageableClasses.length > 0 ? (
-            <>
-              <optgroup label="Mening sinflarim">
-                {manageableClasses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.grade}-«{c.letter}» sinf
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Boshqa sinflar">
-                {data.classes
-                  .filter((c) => !manageableClasses.some((m) => m.id === c.id))
-                  .map((c) => (
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400" aria-hidden />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="O‘quvchini qidirish"
+              placeholder="Ism bo‘yicha qidirish"
+              className="pl-10.5"
+            />
+          </div>
+          <Select aria-label="Sinf" value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="sm:w-52!">
+            <option value="all">Barcha sinflar</option>
+            {user?.role === 'teacher' && manageableClasses.length > 0 ? (
+              <>
+                <optgroup label="Mening sinflarim">
+                  {manageableClasses.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.grade}-«{c.letter}» sinf
                     </option>
                   ))}
-              </optgroup>
-            </>
-          ) : (
-            data.classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.grade}-«{c.letter}» sinf
-              </option>
-            ))
-          )}
-        </Select>
-      </div>
+                </optgroup>
+                <optgroup label="Boshqa sinflar">
+                  {data.classes
+                    .filter((c) => !manageableClasses.some((m) => m.id === c.id))
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.grade}-«{c.letter}» sinf
+                      </option>
+                    ))}
+                </optgroup>
+              </>
+            ) : (
+              data.classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.grade}-«{c.letter}» sinf
+                </option>
+              ))
+            )}
+          </Select>
+        </div>
+      </PageHeader>
 
       {!filtered.length ? (
-        <EmptyState title="O‘quvchi topilmadi" hint="Ismni yoki sinfni o‘zgartirib ko‘ring" />
+        <Card>
+          <EmptyState title="O‘quvchi topilmadi" hint="Ismni yoki sinfni o‘zgartirib ko‘ring." />
+        </Card>
       ) : (
         <Card className="overflow-hidden">
           <table className="w-full text-[15px]">
             <thead>
-              <tr className="border-b border-gray-300 text-left text-[13px] text-gray-600 dark:border-edge dark:text-gray-300">
+              <tr className="border-b border-gray-200 text-left text-[13px] text-gray-600 dark:border-edge dark:text-gray-300">
                 <th className="py-2.5 pr-2 pl-4 font-medium sm:pl-5">O‘quvchi</th>
                 <th className="hidden px-2 py-2.5 font-medium sm:table-cell">Sinf</th>
                 <th className="hidden px-2 py-2.5 font-medium sm:table-cell">Ota-ona kodi</th>
@@ -194,7 +203,7 @@ export default function StudentsPage() {
                       <div className="min-w-0">
                         <button
                           type="button"
-                          className="cursor-pointer text-left font-medium text-gray-900 dark:text-white"
+                          className="cursor-pointer text-left font-semibold text-gray-900 dark:text-white"
                           onClick={(e) => {
                             e.stopPropagation()
                             setViewingId(s.id)
@@ -204,13 +213,13 @@ export default function StudentsPage() {
                         </button>
                         <p className="text-[13px] text-gray-600 dark:text-gray-300">
                           <span className="sm:hidden">{className(s.classId)} sinf</span>
-                          {isLeader(s) && <span className="text-amber-600 max-sm:ml-2 dark:text-chalk">sinf sardori</span>}
+                          {isLeader(s) && <span className="text-amber-600 max-sm:ml-2 dark:text-amber-300">sinf sardori</span>}
                         </p>
                       </div>
                     </div>
                   </td>
-                  <td className="hidden px-2 py-2 whitespace-nowrap text-gray-700 sm:table-cell dark:text-gray-200">
-                    {className(s.classId)}
+                  <td className="hidden px-2 py-2 sm:table-cell">
+                    {classOf(s.classId) && <ClassBadge klass={classOf(s.classId)!} className="h-8 min-w-14 px-2 text-[13px]" />}
                   </td>
                   <td className="hidden px-2 py-2 whitespace-nowrap sm:table-cell" onClick={(e) => e.stopPropagation()}>
                     <button
@@ -231,7 +240,7 @@ export default function StudentsPage() {
                       {copied === `${s.id}-link` ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
                     </button>
                   </td>
-                  <td className="px-2 py-2 text-right font-display text-lg font-semibold text-gray-900 tabular-nums dark:text-white">
+                  <td className="px-2 py-2 text-right font-display text-lg font-bold text-gray-900 tabular-nums dark:text-white">
                     {s.points}
                   </td>
                   {canAddStudent && (

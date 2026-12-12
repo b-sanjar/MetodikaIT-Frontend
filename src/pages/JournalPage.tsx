@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { AlertCircle, CalendarPlus, Check, Clock3, Crown, FileCheck, RefreshCw, X } from 'lucide-react'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
@@ -15,6 +16,7 @@ import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
 import { currentSchoolYear, schoolYearLabel } from '../utils/schoolYear'
 import Button from '../components/Button'
+import Card from '../components/Card'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import StudentEditModal from '../components/StudentEditModal'
@@ -30,6 +32,7 @@ import Segmented from '../components/Segmented'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import { formatDateShort } from '../utils/format'
 import { teachesClass } from '../utils/access'
+import { classLabel as classLabelOf } from '../utils/classes'
 import { cn } from '../utils/cn'
 import { cellPoints } from '../utils/points'
 import { computeQuarterGrade } from '../utils/quarterGrade'
@@ -57,11 +60,27 @@ function withEntry(board: JournalBoard, entry: JournalEntry): JournalBoard {
   }
 }
 
+// Past this many classes the tabs give way to a list.
+const MAX_CLASS_TABS = 10
+
 export default function JournalPage() {
   const { user, isAdmin } = useAuth()
   const { quarter, setQuarter } = useQuarter()
+  const location = useLocation()
+  const navigate = useNavigate()
 
   const [classId, setClassId] = useState(rememberedJournalClass)
+  // The quick search can pick another class while the journal is already open.
+  const [visit, setVisit] = useState(location.key)
+  if (visit !== location.key) {
+    setVisit(location.key)
+    setClassId(rememberedJournalClass())
+  }
+  // «Dars o‘tish» on the home page opens the form here, once; a page reload must not open it again.
+  const [lessonAsked, setLessonAsked] = useState(() => Boolean(location.state?.newLesson))
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+  }, [location, navigate])
   const [subjectId, setSubjectId] = useState(() => localStorage.getItem(SUBJECT_KEY) ?? '')
   // The journal always opens on the current school year; earlier years are read-only.
   const [schoolYear, setSchoolYear] = useState(currentSchoolYear)
@@ -95,7 +114,7 @@ export default function JournalPage() {
     [classesQuery.data, user],
   )
   const activeClass = availableClasses.find((c) => c.id === classId) ?? availableClasses[0]
-  const classLabel = activeClass ? `${activeClass.grade}-«${activeClass.letter}»` : ''
+  const classLabel = activeClass ? classLabelOf(activeClass) : ''
 
   const board = useJournalBoard(activeClass?.id, quarter, schoolYear)
   const data = board.data
@@ -240,7 +259,7 @@ export default function JournalPage() {
         students: b.students.map((s) => (present.has(s.id) ? { ...s, points: s.points + cellPoints(null, 'keldi') } : s)),
       }))
     }
-    setLessonForm(null)
+    closeLessonForm()
   }
 
   const confirmDelete = async () => {
@@ -301,52 +320,59 @@ export default function JournalPage() {
 
   const openLessonForm = () => setLessonForm({})
 
+  const closeLessonForm = () => {
+    setLessonForm(null)
+    setLessonAsked(false)
+  }
+  const openForm = lessonForm ?? (lessonAsked && canGrade && data ? {} : null)
+
   return (
-    <div className="space-y-4">
+    <div>
       <PageHeader
-        title="Elektron jurnal"
-        subtitle="Baho, davomat va chorak baholari"
+        title="Jurnal"
         actions={
           canGrade &&
           data && (
-            <Button onClick={openLessonForm}>
-              <CalendarPlus size={16} /> Dars o‘tish
+            <Button variant="gold" onClick={openLessonForm}>
+              <CalendarPlus size={18} aria-hidden /> Dars o‘tish
             </Button>
           )
         }
-      />
-
-      {classesQuery.loading ? (
-        <Spinner label="Sinflar yuklanmoqda…" />
-      ) : classesQuery.error ? (
-        <ErrorState message={classesQuery.error} onRetry={classesQuery.reload} />
-      ) : !availableClasses.length ? (
-        <EmptyState
-          title="Sizga hali sinf biriktirilmagan"
-          hint="Dars o‘tish uchun administrator sizni sinfga biriktirishi kerak."
-        />
-      ) : (
-        <>
+      >
+        {availableClasses.length > 0 && (
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sinf">
-              {availableClasses.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => selectClass(c.id)}
-                  aria-pressed={c.id === activeClass?.id}
-                  className={cn(
-                    'h-10 cursor-pointer rounded-lg border px-3.5 font-display text-base font-semibold transition-colors',
-                    c.id === activeClass?.id
-                      ? 'border-cover bg-cover text-white dark:border-chalk dark:bg-chalk dark:text-ink'
-                      : 'border-gray-300 bg-white text-gray-800 hover:border-gray-500 dark:border-edge dark:bg-surface dark:text-gray-100 dark:hover:border-gray-500',
-                  )}
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sinf">
+              {availableClasses.length > MAX_CLASS_TABS ? (
+                <Select
+                  aria-label="Sinf"
+                  value={activeClass?.id}
+                  onChange={(e) => selectClass(e.target.value)}
+                  className="w-auto! font-bold"
                 >
-                  {c.grade}-«{c.letter}»
-                </button>
-              ))}
+                  {availableClasses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {classLabelOf(c)} sinf
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                availableClasses.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => selectClass(c.id)}
+                    aria-pressed={c.id === activeClass?.id}
+                    className={cn(
+                      'h-11 cursor-pointer rounded-lg px-4 text-base font-bold transition-colors',
+                      c.id === activeClass?.id ? 'bg-white text-primary-700' : 'bg-white/14 text-white hover:bg-white/24',
+                    )}
+                  >
+                    {classLabelOf(c)}
+                  </button>
+                ))
+              )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-gray-900">
               {subjects.length > 1 && (
                 <Select
                   aria-label="Fan"
@@ -389,11 +415,69 @@ export default function JournalPage() {
               />
             </div>
           </div>
+        )}
+      </PageHeader>
 
-          {activeClass && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-sm text-gray-600 dark:text-gray-300">
+      {classesQuery.loading ? (
+        <Card>
+          <Spinner label="Sinflar yuklanmoqda…" />
+        </Card>
+      ) : classesQuery.error ? (
+        <Card>
+          <ErrorState message={classesQuery.error} onRetry={classesQuery.reload} />
+        </Card>
+      ) : !availableClasses.length ? (
+        <Card>
+          <EmptyState
+            title="Sizga hali sinf biriktirilmagan"
+            hint="Dars o‘tish uchun administrator sizni sinfga biriktirishi kerak."
+          />
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {isPastYear && (
+            <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-[#2c2412] dark:text-amber-200">
               <span>
-                Sinf rahbari: <strong className="font-semibold text-gray-900 dark:text-white">{activeClass.teacherName || '—'}</strong>
+                {schoolYearLabel(schoolYear)} o‘quv yili jurnalini ko‘ryapsiz. Uni o‘zgartirib bo‘lmaydi.
+              </span>
+              <button
+                type="button"
+                onClick={() => setSchoolYear(currentSchoolYear())}
+                className="font-semibold underline-offset-2 hover:underline"
+              >
+                Joriy o‘quv yiliga qaytish
+              </button>
+            </div>
+          )}
+
+          {saveError && (
+            <div role="alert" className="relative flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
+              <span className="flex-1">Baho saqlanmadi: {saveError}. Qaytadan qo‘yib ko‘ring.</span>
+              <button type="button" onClick={() => setSaveError(null)} aria-label="Yopish" className="shrink-0">
+                <X size={16} />
+              </button>
+            </div>
+          )}
+
+          {board.loading ? (
+            <Card>
+              <Spinner label="Jurnal yuklanmoqda…" />
+            </Card>
+          ) : board.error || !data ? (
+            <Card>
+              <ErrorState message={board.error ?? 'Jurnalni yuklab bo‘lmadi'} onRetry={board.reload} />
+            </Card>
+          ) : !data.students.length ? (
+            <Card>
+              <EmptyState title="Bu sinfda o‘quvchi yo‘q" hint="«O‘quvchilar» bo‘limida sinfga o‘quvchi qo‘shing." />
+            </Card>
+          ) : (
+            <Card className="overflow-hidden">
+          {activeClass && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-gray-200 px-4 py-3.5 text-sm sm:px-5 dark:border-edge text-gray-600 dark:text-gray-300">
+              <span>
+                Sinf rahbari: <strong className="font-semibold text-gray-900 dark:text-white">{activeClass.teacherName || 'belgilanmagan'}</strong>
               </span>
               <span>{data ? `${data.students.length} o‘quvchi` : ''}</span>
               <span className="inline-flex items-center gap-1.5">
@@ -420,40 +504,6 @@ export default function JournalPage() {
               )}
             </div>
           )}
-
-          {isPastYear && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              <span>
-                {schoolYearLabel(schoolYear)} o‘quv yili jurnalini ko‘ryapsiz. Uni o‘zgartirib bo‘lmaydi.
-              </span>
-              <button
-                type="button"
-                onClick={() => setSchoolYear(currentSchoolYear())}
-                className="font-semibold underline-offset-2 hover:underline"
-              >
-                Joriy o‘quv yiliga qaytish
-              </button>
-            </div>
-          )}
-
-          {saveError && (
-            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
-              <span className="flex-1">Baho saqlanmadi: {saveError}. Qaytadan qo‘yib ko‘ring.</span>
-              <button type="button" onClick={() => setSaveError(null)} aria-label="Yopish" className="shrink-0">
-                <X size={16} />
-              </button>
-            </div>
-          )}
-
-          {board.loading ? (
-            <Spinner label="Jurnal yuklanmoqda…" />
-          ) : board.error || !data ? (
-            <ErrorState message={board.error ?? 'Jurnalni yuklab bo‘lmadi'} onRetry={board.reload} />
-          ) : !data.students.length ? (
-            <EmptyState title="Bu sinfda o‘quvchi yo‘q" hint="«O‘quvchilar» bo‘limida sinfga o‘quvchi qo‘shing." />
-          ) : (
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-edge dark:bg-surface">
               {yearView ? (
                 yearGrades.loading && !yearGrades.data ? (
                   <Spinner label="Yillik baholar hisoblanmoqda…" />
@@ -542,9 +592,9 @@ export default function JournalPage() {
                   <FileCheck size={12} className="text-purple-500" aria-hidden /> oraliq nazorat (chorakda 2×)
                 </span>
               </div>
-            </div>
+            </Card>
           )}
-        </>
+        </div>
       )}
 
       {cell && (
@@ -557,14 +607,14 @@ export default function JournalPage() {
         />
       )}
 
-      {lessonForm && (
+      {openForm && (
         <LessonFormModal
-          column={lessonForm.column}
+          column={openForm.column}
           classLabel={classLabel}
           quarter={quarter}
           lessons={quarterLessons}
           heldLessonIds={heldLessonIds}
-          onClose={() => setLessonForm(null)}
+          onClose={closeLessonForm}
           onSubmit={submitLesson}
         />
       )}

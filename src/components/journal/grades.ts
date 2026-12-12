@@ -14,6 +14,13 @@ export const GRADE_TEXT: Record<number, string> = {
   2: 'text-red-600 dark:text-red-300',
 }
 
+export const GRADE_BAR: Record<number, string> = {
+  5: 'bg-emerald-600 dark:bg-emerald-400',
+  4: 'bg-primary-500 dark:bg-primary-400',
+  3: 'bg-amber-400 dark:bg-amber-300',
+  2: 'bg-red-500 dark:bg-red-400',
+}
+
 export interface StudentQuarterGrade {
   computed: QuarterGradeResult | null
   override: number | null

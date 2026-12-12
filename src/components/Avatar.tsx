@@ -7,7 +7,7 @@ const PALETTE = [
   'bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-200',
   'bg-rose-100 text-rose-800 dark:bg-rose-400/20 dark:text-rose-200',
   'bg-sky-100 text-sky-800 dark:bg-sky-400/20 dark:text-sky-200',
-  'bg-stone-200 text-stone-800 dark:bg-stone-300/20 dark:text-stone-200',
+  'bg-teal-100 text-teal-800 dark:bg-teal-400/20 dark:text-teal-200',
 ]
 
 interface Props {
@@ -18,8 +18,8 @@ interface Props {
 }
 
 const sizes = {
-  sm: 'h-8 w-8 text-[11px]',
-  md: 'h-10 w-10 text-xs',
+  sm: 'h-9 w-9 text-xs',
+  md: 'h-11 w-11 text-sm',
   lg: 'h-14 w-14 text-base',
   xl: 'h-24 w-24 text-2xl',
 }
@@ -45,7 +45,7 @@ export default function Avatar({ name = '?', photo, size = 'md', className }: Pr
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold',
+        'inline-flex shrink-0 items-center justify-center rounded-full font-bold',
         sizes[size],
         hue,
         className,

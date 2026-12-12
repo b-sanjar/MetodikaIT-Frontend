@@ -52,7 +52,7 @@ export default function YearGradesTable({ students, grades, subjectId, leaderId,
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr>
-            <th className={cn(head, 'left-0 z-30 min-w-32 border-r-2 border-r-margin px-3 text-left sm:min-w-56 sm:px-4')}>O‘quvchi</th>
+            <th className={cn(head, 'left-0 z-30 min-w-32 border-r border-r-gray-200 dark:border-r-edge px-3 text-left sm:min-w-56 sm:px-4')}>O‘quvchi</th>
             {ROMAN.map((r, i) => (
               <th key={r} className={cn(head, 'min-w-16')}>
                 <button
@@ -73,7 +73,7 @@ export default function YearGradesTable({ students, grades, subjectId, leaderId,
             const g = of(s)
             return (
               <tr key={s.id} className="group">
-                <td className="sticky left-0 z-10 border-r-2 border-r-margin border-b border-b-gray-200 bg-white px-3 py-2 group-hover:bg-primary-50 sm:px-4 dark:border-b-edge dark:bg-surface dark:group-hover:bg-surface-3">
+                <td className="sticky left-0 z-10 border-r border-r-gray-200 dark:border-r-edge border-b border-b-gray-200 bg-white px-3 py-2 group-hover:bg-primary-50 sm:px-4 dark:border-b-edge dark:bg-surface dark:group-hover:bg-surface-3">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -113,7 +113,7 @@ export default function YearGradesTable({ students, grades, subjectId, leaderId,
         </tbody>
         <tfoot>
           <tr className="text-xs text-gray-600 dark:text-gray-300">
-            <th className="sticky bottom-0 left-0 z-20 border-t border-r-2 border-t-gray-200 border-r-margin bg-gray-50 px-3 py-2.5 text-left font-semibold sm:px-4 dark:border-t-edge dark:bg-surface-2">
+            <th className="sticky bottom-0 left-0 z-20 border-t border-r-2 border-t-gray-200 border-r-gray-200 dark:border-r-edge bg-gray-50 px-3 py-2.5 text-left font-semibold sm:px-4 dark:border-t-edge dark:bg-surface-2">
               Sinf o‘rtachasi
             </th>
             {[0, 1, 2, 3].map((i) => (

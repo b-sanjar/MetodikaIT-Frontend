@@ -7,11 +7,12 @@ import type { Teacher } from '../types'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import ClassBadge from '../components/ClassBadge'
 import { Field, Input, Select } from '../components/Field'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
-import { EmptyState, ErrorState, Spinner } from '../components/States'
+import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 
 interface FormState {
   id?: string
@@ -25,7 +26,7 @@ interface FormState {
 }
 
 const CHOICE = 'h-9 cursor-pointer rounded-lg border px-3 text-sm transition-colors'
-const CHOICE_ON = `${CHOICE} border-primary-600 bg-primary-600 text-white dark:border-chalk dark:bg-chalk dark:text-ink`
+const CHOICE_ON = `${CHOICE} border-primary-600 bg-primary-600 text-white dark:border-primary-400 dark:bg-primary-500 dark:text-white`
 const CHOICE_OFF = `${CHOICE} border-gray-300 bg-white text-gray-700 hover:border-gray-500 dark:border-edge dark:bg-surface-2 dark:text-gray-200`
 
 function subjectIdsOf(t: Teacher): string[] {
@@ -50,19 +51,14 @@ export default function TeachersPage() {
     return { teachers, classes, subjects }
   })
 
-  if (loading) return <Spinner />
-  if (error || !data) return <ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} />
+  if (loading) return <PageState><Spinner /></PageState>
+  if (error || !data) return <PageState><ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} /></PageState>
 
   const subjectNames = (t: Teacher) =>
     subjectIdsOf(t)
       .map((id) => data.subjects.find((s) => s.id === id)?.name)
       .filter(Boolean)
       .join(', ') || 'Fan biriktirilmagan'
-
-  const classLabel = (id: string) => {
-    const c = data.classes.find((k) => k.id === id)
-    return c ? `${c.grade}-«${c.letter}»` : id
-  }
 
   const toggleClass = (id: string) => {
     if (!form) return
@@ -141,6 +137,7 @@ export default function TeachersPage() {
         actions={
           isAdmin && (
             <Button
+              variant="gold"
               onClick={() => {
                 setForm({
                   name: '',
@@ -154,33 +151,35 @@ export default function TeachersPage() {
                 setActionError(null)
               }}
             >
-              <Plus size={16} /> O‘qituvchi qo‘shish
+              <Plus size={18} aria-hidden /> O‘qituvchi qo‘shish
             </Button>
           )
         }
-      />
-
-      {data.subjects.length > 0 && (
-        <Select
-          aria-label="Fan bo‘yicha saralash"
-          value={selectedSubject}
-          onChange={(e) => setSelectedSubject(e.target.value)}
-          className="mb-5 sm:w-64!"
-        >
-          <option value="all">Barcha fanlar ({data.teachers.length})</option>
-          {data.subjects.map((sub) => (
-            <option key={sub.id} value={sub.id}>
-              {sub.name} ({data.teachers.filter((t) => subjectIdsOf(t).includes(sub.id)).length})
-            </option>
-          ))}
-        </Select>
-      )}
+      >
+        {data.subjects.length > 0 && (
+          <Select
+            aria-label="Fan bo‘yicha saralash"
+            value={selectedSubject}
+            onChange={(e) => setSelectedSubject(e.target.value)}
+            className="sm:w-64!"
+          >
+            <option value="all">Barcha fanlar ({data.teachers.length})</option>
+            {data.subjects.map((sub) => (
+              <option key={sub.id} value={sub.id}>
+                {sub.name} ({data.teachers.filter((t) => subjectIdsOf(t).includes(sub.id)).length})
+              </option>
+            ))}
+          </Select>
+        )}
+      </PageHeader>
 
       {!filteredTeachers.length ? (
-        <EmptyState
-          title={selectedSubject === 'all' ? 'Hali o‘qituvchi yo‘q' : 'Bu fanda hali o‘qituvchi yo‘q'}
-          hint="«O‘qituvchi qo‘shish» tugmasi bilan kiriting."
-        />
+        <Card>
+          <EmptyState
+            title={selectedSubject === 'all' ? 'Hali o‘qituvchi yo‘q' : 'Bu fanda hali o‘qituvchi yo‘q'}
+            hint="«O‘qituvchi qo‘shish» tugmasi bilan kiriting."
+          />
+        </Card>
       ) : (
         <Card className="overflow-hidden">
           <ul>
@@ -189,7 +188,7 @@ export default function TeachersPage() {
                 <Avatar name={t.name} photo={t.photo} size="md" />
                 <div className="grid min-w-0 flex-1 gap-x-6 gap-y-1.5 text-sm md:grid-cols-[1.3fr_1fr_1fr]">
                   <div className="min-w-0">
-                    <h2 className="text-base font-medium text-gray-900 dark:text-white">{t.name}</h2>
+                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.name}</h2>
                     <p className="text-gray-600 dark:text-gray-300">{subjectNames(t)}</p>
                   </div>
                   <div className="min-w-0 text-gray-600 dark:text-gray-300">
@@ -201,12 +200,11 @@ export default function TeachersPage() {
                       </p>
                     )}
                   </div>
-                  <p className="text-gray-600 dark:text-gray-300">
+                  <p className="flex flex-wrap items-start gap-1.5">
                     {t.classIds.length ? (
-                      <>
-                        <span className="text-gray-500 dark:text-gray-400">Sinflari</span>{' '}
-                        {t.classIds.map(classLabel).join(', ')}
-                      </>
+                      data.classes
+                        .filter((c) => t.classIds.includes(c.id))
+                        .map((c) => <ClassBadge key={c.id} klass={c} className="h-8 min-w-14 px-2 text-[13px]" />)
                     ) : (
                       <span className="text-gray-500 dark:text-gray-400">Sinf biriktirilmagan</span>
                     )}
@@ -315,7 +313,7 @@ export default function TeachersPage() {
                   autoComplete="off"
                 />
               </Field>
-              <p className="text-xs text-gray-400 sm:col-span-2">
+              <p className="text-[13px] text-gray-600 sm:col-span-2 dark:text-gray-300">
                 O‘qituvchi shu login va parol bilan kiradi.
               </p>
             </div>

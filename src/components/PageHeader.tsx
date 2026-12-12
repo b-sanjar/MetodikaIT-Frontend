@@ -1,21 +1,38 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 
 interface Props {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   actions?: ReactNode
+  /** The page one level up */
+  back?: { to: string; label: string }
+  /** Filters and tabs; they sit on the pattern, so give them their own background */
+  children?: ReactNode
 }
 
-export default function PageHeader({ title, subtitle, actions }: Props) {
+/** The page title on the girih pattern. The pattern runs on below it, under the top of the first card. */
+export default function PageHeader({ title, subtitle, actions, back, children }: Props) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="font-display text-[26px] leading-tight font-semibold text-gray-900 sm:text-[30px] dark:text-white">
-          {title}
-        </h1>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>}
+    <header className="on-hero relative mb-5 text-white sm:mb-6">
+      <div aria-hidden className="hero hero-bleed absolute -top-5 -bottom-20 -z-10 lg:-top-8" />
+      {back && (
+        <Link
+          to={back.to}
+          className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85 transition-colors hover:text-white"
+        >
+          <ArrowLeft size={16} aria-hidden /> {back.label}
+        </Link>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap">
+        <div className="min-w-0">
+          <h1 className="font-display text-[26px] leading-tight font-extrabold text-balance sm:text-[32px]">{title}</h1>
+          {subtitle && <div className="mt-1.5 max-w-2xl text-[15px] text-white/85">{subtitle}</div>}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+      {children && <div className="mt-5">{children}</div>}
+    </header>
   )
 }

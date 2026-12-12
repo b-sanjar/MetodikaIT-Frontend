@@ -125,7 +125,7 @@ export default function ProfilePage() {
               <Avatar name={name || user.name} photo={photo} size="xl" />
             </button>
             <div className="min-w-0">
-              <h2 className="font-display text-xl font-semibold text-gray-900 dark:text-white">{user.name}</h2>
+              <h2 className="font-display text-xl font-bold text-gray-900 dark:text-white">{user.name}</h2>
               <p className="text-sm text-gray-600 dark:text-gray-300">{user.title}</p>
               <p className="text-sm break-words text-gray-600 dark:text-gray-300">Login: {user.login}</p>
               <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => fileRef.current?.click()}>
@@ -161,7 +161,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="p-5 sm:p-6">
-            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-white">Parolni almashtirish</h2>
+            <h2 className="font-display text-lg font-bold text-gray-900 dark:text-white">Parolni almashtirish</h2>
             <p className="mt-0.5 mb-4 text-sm text-gray-600 dark:text-gray-300">
               Bo‘sh qoldirsangiz, hozirgi parol o‘zgarmaydi.
             </p>

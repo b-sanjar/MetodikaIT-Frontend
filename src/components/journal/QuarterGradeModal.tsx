@@ -66,7 +66,7 @@ export default function QuarterGradeModal({ studentName, quarter, value, canEdit
                   onClick={() => save(g)}
                   aria-pressed={override === g}
                   className={cn(
-                    'h-12 cursor-pointer rounded-lg font-display text-xl font-semibold transition-shadow',
+                    'h-12 cursor-pointer rounded-lg font-display text-xl font-bold transition-shadow',
                     GRADE_TONES[g],
                     override === g ? 'ring-2 ring-current' : 'hover:ring-1 hover:ring-current',
                   )}

@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { cn } from '../utils/cn'
 
 const inputBase =
-  'h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 placeholder:text-gray-400 transition-colors focus:border-primary-500 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500/40 sm:text-sm dark:border-edge dark:bg-surface-2 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-chalk dark:focus:outline-chalk/40'
+  'h-11 w-full rounded-lg border border-gray-300 bg-white px-3.5 text-base text-gray-900 placeholder:text-gray-400 transition-colors focus:border-primary-500 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500/40 sm:text-sm dark:border-edge dark:bg-surface-2 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-400 dark:focus:outline-primary-400/40'
 
 /**
  * Wraps the control in its label. Pass `htmlFor` for composite controls (comboboxes, button groups),
@@ -12,7 +12,7 @@ export function Field({ label, htmlFor, children }: { label: string; htmlFor?: s
   if (htmlFor) {
     return (
       <div>
-        <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-gray-700 dark:text-gray-400">
+        <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-semibold text-gray-700 dark:text-gray-400">
           {label}
         </label>
         {children}
@@ -21,7 +21,7 @@ export function Field({ label, htmlFor, children }: { label: string; htmlFor?: s
   }
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-medium text-gray-700 dark:text-gray-400">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-semibold text-gray-700 dark:text-gray-400">{label}</span>
       {children}
     </label>
   )

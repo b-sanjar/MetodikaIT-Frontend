@@ -109,7 +109,7 @@ export default function Modal({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
       <div
-        className="animate-fade absolute inset-0 bg-gray-950/55 dark:bg-black/65"
+        className="animate-fade absolute inset-0 bg-gray-950/60 dark:bg-black/70"
         onClick={onClose}
         aria-hidden
       />
@@ -120,7 +120,7 @@ export default function Modal({
         tabIndex={-1}
         {...(title ? { 'aria-labelledby': titleId } : { 'aria-label': 'Muloqot oynasi' })}
         className={cn(
-          'animate-pop relative z-10 flex outline-none max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-(--shadow-sheet) dark:border-edge dark:bg-surface',
+          'animate-pop relative z-10 flex outline-none max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-transparent bg-white shadow-(--shadow-sheet) dark:border-edge dark:bg-surface',
           resolvedSize,
           className,
         )}
@@ -134,7 +134,7 @@ export default function Modal({
                 </span>
               )}
               <div className="min-w-0">
-                <h2 id={titleId} className="font-display text-lg leading-snug font-semibold text-gray-900 dark:text-white">
+                <h2 id={titleId} className="font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">
                   {title}
                 </h2>
                 {subtitle && (

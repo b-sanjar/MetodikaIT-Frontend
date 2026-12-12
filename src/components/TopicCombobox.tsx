@@ -97,7 +97,7 @@ export default function TopicCombobox({
         className={cn(
           'flex h-11 w-full items-center gap-2 rounded-lg border bg-white px-3 text-[15px] transition-colors dark:bg-surface-2',
           open
-            ? 'border-primary-600 outline outline-primary-600 dark:border-chalk dark:outline-chalk'
+            ? 'border-primary-600 outline outline-primary-600 dark:border-primary-400 dark:outline-primary-400'
             : 'border-gray-300 hover:border-gray-500 dark:border-edge dark:hover:border-gray-500',
         )}
         onMouseDown={(e) => {
