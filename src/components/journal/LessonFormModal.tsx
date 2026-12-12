@@ -76,7 +76,7 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
     <Modal
       open
       title={column ? 'Darsni tahrirlash' : 'Dars o‘tish'}
-      subtitle={`${classLabel} sinf · ${quarter}-chorak`}
+      subtitle={`${classLabel} sinf, ${quarter}-chorak`}
       icon={column ? <Pencil size={20} /> : <CalendarPlus size={20} />}
       onClose={onClose}
       size="lg"
@@ -104,7 +104,7 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
         </Field>
 
         <fieldset>
-          <legend className="mb-1.5 text-xs font-medium text-gray-600 dark:text-gray-400">Dars turi</legend>
+          <legend className="mb-1.5 text-[13px] font-medium text-gray-700 dark:text-gray-400">Dars turi</legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {TYPES.map((t) => {
               const Icon = t.icon
@@ -113,12 +113,10 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
                 <label
                   key={t.id}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors',
+                    'flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors',
                     active
-                      ? t.id === 'control'
-                        ? 'border-purple-500 bg-purple-50 dark:border-purple-400 dark:bg-purple-950/40'
-                        : 'border-primary-500 bg-primary-50 dark:border-primary-400 dark:bg-primary-950/40'
-                      : 'border-gray-200 hover:border-gray-300 dark:border-edge dark:hover:border-gray-600',
+                      ? 'border-primary-600 bg-primary-50 outline outline-primary-600 dark:border-chalk dark:bg-chalk/10 dark:outline-chalk'
+                      : 'border-gray-300 hover:border-gray-500 dark:border-edge dark:hover:border-gray-500',
                   )}
                 >
                   <input
@@ -136,7 +134,7 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
                   />
                   <span>
                     <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{t.label}</span>
-                    <span className="block text-xs text-gray-500 dark:text-gray-400">{t.hint}</span>
+                    <span className="block text-[13px] text-gray-600 dark:text-gray-300">{t.hint}</span>
                   </span>
                 </label>
               )
@@ -145,7 +143,7 @@ export default function LessonFormModal({ column, classLabel, quarter, lessons, 
         </fieldset>
 
         {!column && (
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-[13px] text-gray-600 dark:text-gray-300">
             Barcha o‘quvchilar «keldi» deb belgilanadi (+2 ball). Keyin katakni bosib baho yoki yo‘qlama qo‘yasiz.
           </p>
         )}

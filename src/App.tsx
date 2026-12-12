@@ -8,7 +8,7 @@ import AuthLayout from './layouts/AuthLayout'
 import MainLayout from './layouts/MainLayout'
 import ErrorBoundary from './components/ErrorBoundary'
 import { Spinner } from './components/States'
-import { Sparkles } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 
 // Floating indicator for Render cold start
 function ServerColdStartBanner() {
@@ -23,9 +23,12 @@ function ServerColdStartBanner() {
   if (!waking) return null
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-50/95 px-4 py-2.5 text-xs font-semibold text-amber-900 shadow-xl backdrop-blur-md dark:border-amber-500/30 dark:bg-amber-950/90 dark:text-amber-200 animate-bounce">
-      <Sparkles size={16} className="text-amber-600 animate-spin" />
-      <span>Bepul server uyg‘onmoqda (Render cold-start)... Iltimos, bir oz kuting.</span>
+    <div
+      role="status"
+      className="fixed inset-x-4 bottom-18 z-50 flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 shadow-(--shadow-sheet) sm:right-4 sm:left-auto sm:max-w-sm lg:bottom-4 dark:border-edge dark:bg-surface-2 dark:text-gray-100"
+    >
+      <LoaderCircle size={18} className="shrink-0 animate-spin text-primary-600 dark:text-chalk" aria-hidden />
+      <span>Server ishga tushmoqda. Bu bir daqiqagacha vaqt olishi mumkin, sahifani yopmang.</span>
     </div>
   )
 }
@@ -49,7 +52,7 @@ const ParentPortalPage = lazy(() => import('./pages/ParentPortalPage'))
 
 function SuspenseFallback() {
   return (
-    <div className="grid min-h-screen place-items-center bg-gray-50 dark:bg-surface">
+    <div className="grid min-h-screen place-items-center">
       <Spinner />
     </div>
   )

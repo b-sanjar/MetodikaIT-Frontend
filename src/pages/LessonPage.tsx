@@ -1,21 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import {
-  ArrowLeft,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  FileDown,
-  Home,
-  ListChecks,
-  MonitorPlay,
-  Pencil,
-  Presentation,
-  Trash2,
-  UserRound,
-  Video,
-  Wrench,
-} from 'lucide-react'
+import { ArrowLeft, Check, FileDown, Pencil, Presentation, Trash2 } from 'lucide-react'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
@@ -187,17 +172,14 @@ function PrintDoc({ lesson }: { lesson: Lesson }) {
   )
 }
 
-function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function Section({ title, empty, children }: { title: string; empty?: boolean; children: ReactNode }) {
   return (
-    <Card className="p-5 sm:p-6">
-      <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-gray-900 dark:text-white">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-500/10 text-primary-500 dark:text-primary-400">
-          {icon}
-        </span>
-        {title}
-      </h2>
-      {children}
-    </Card>
+    <section className="grid gap-x-8 gap-y-2 border-b border-gray-200 py-6 first:pt-0 last:border-0 last:pb-0 md:grid-cols-[10rem_1fr] dark:border-edge">
+      <h2 className="font-display text-lg leading-snug font-semibold text-gray-900 dark:text-white">{title}</h2>
+      <div className="max-w-[70ch] text-[15px] leading-relaxed text-gray-700 dark:text-gray-200">
+        {empty ? <p className="text-gray-500 dark:text-gray-400">Hali yozilmagan</p> : children}
+      </div>
+    </section>
   )
 }
 
@@ -287,7 +269,7 @@ export default function LessonPage() {
   }
 
   return (
-    <div className="animate-rise print:animate-none">
+    <div className="print:animate-none">
       <PrintDoc lesson={lesson} />
 
       <div className="print:hidden">
@@ -298,174 +280,127 @@ export default function LessonPage() {
         <ArrowLeft size={15} /> {lesson.grade}-sinf darslari
       </Link>
 
-      {/* Lesson hero */}
-      <Card className="relative mb-6 overflow-hidden p-6 sm:p-8">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-primary-500/10 blur-3xl"
-        />
-        <div className="relative">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Chip tone="primary">{lesson.grade}-sinf</Chip>
-            <Chip tone="gray">{QUARTER_NAMES[lesson.quarter - 1]}</Chip>
-            <Chip tone="gray">{lesson.order}-dars</Chip>
-            {(lesson.lessonType === 'control' ||
-              lesson.title.toLowerCase().includes('nazorat') ||
-              lesson.title.toLowerCase().includes('oraliq')) && (
-              <Chip tone="purple" className="font-bold">
-                Oraliq nazorat (BSB/ChSB)
-              </Chip>
-            )}
-            <Chip tone={lesson.status === 'ready' ? 'green' : 'amber'} dot>
-              {lesson.status === 'ready' ? 'Tayyor ishlanma' : 'Qoralama'}
-            </Chip>
-          </div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-gray-900 sm:text-3xl dark:text-white">
-            {lesson.title}
-          </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
-            <span className="flex items-center gap-2">
-              <Clock size={15} /> {lesson.durationMin} daqiqalik dars
-            </span>
-            {isAdmin && (
-              <span className="flex items-center gap-2" title="Dars muallifi">
-                <UserRound size={15} /> Muallif: {lesson.authorName}
-              </span>
-            )}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button size="lg" onClick={() => navigate(`/lessons/${lesson.id}/presentation`)}>
-              <Presentation size={18} /> Taqdimotni boshlash
-            </Button>
+      <header className="mb-6">
+        <h1 className="max-w-3xl font-display text-[28px] leading-tight font-semibold text-gray-900 sm:text-4xl dark:text-white">
+          {lesson.title}
+        </h1>
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[15px] text-gray-600 dark:text-gray-300">
+          <span>
+            {QUARTER_NAMES[lesson.quarter - 1]}, {lesson.order}-dars
+          </span>
+          <span>{lesson.durationMin} daqiqa</span>
+          {lesson.subjectName && <span>{lesson.subjectName}</span>}
+          {isAdmin && lesson.authorName && <span>Muallif: {lesson.authorName}</span>}
+          {lesson.lessonType === 'control' && <Chip tone="purple">Oraliq nazorat</Chip>}
+          {lesson.lessonType === 'practical' && <Chip tone="primary">Amaliy ish</Chip>}
+          {lesson.status !== 'ready' && <Chip tone="amber">Qoralama</Chip>}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button onClick={() => navigate(`/lessons/${lesson.id}/presentation`)}>
+            <Presentation size={17} aria-hidden /> Taqdimotni boshlash
+          </Button>
+          {canTeach && (
             <Button
               variant="outline"
-              size="lg"
-              onClick={printLesson}
-              title="Ochilgan oynada «PDF sifatida saqlash»ni tanlang"
+              onClick={() => {
+                setEdit(editStateFrom(lesson))
+                setSaveError(null)
+              }}
             >
-              <FileDown size={18} /> PDF sifatida saqlash
+              <Pencil size={16} aria-hidden /> Tahrirlash
             </Button>
-            {canTeach && (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  setEdit(editStateFrom(lesson))
-                  setSaveError(null)
-                }}
-              >
-                <Pencil size={18} /> Tahrirlash
-              </Button>
-            )}
-            {canDelete && (
-              <Button
-                variant="danger"
-                size="lg"
-                onClick={() => {
-                  setDeleteError(null)
-                  setDeleteModal(true)
-                }}
-              >
-                <Trash2 size={18} /> O‘chirish
-              </Button>
-            )}
+          )}
+          <Button variant="outline" onClick={printLesson} title="Ochilgan oynada «PDF sifatida saqlash»ni tanlang">
+            <FileDown size={17} aria-hidden /> PDF saqlash
+          </Button>
+          {canDelete && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setDeleteError(null)
+                setDeleteModal(true)
+              }}
+            >
+              <Trash2 size={16} aria-hidden /> O‘chirish
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <Card className="p-5 sm:p-8">
+        <Section title="Dars maqsadi" empty={!lesson.objective}>
+          <p>{lesson.objective}</p>
+        </Section>
+
+        <Section title="Kerakli jihozlar" empty={!lesson.equipment.length}>
+          <p>{lesson.equipment.join(', ')}</p>
+        </Section>
+
+        <Section title="Nazariy qism" empty={!lesson.theory.length}>
+          <div className="space-y-3">
+            {lesson.theory.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
           </div>
-        </div>
+        </Section>
+
+        <Section title="Video">
+          {lesson.videoUrl ? (
+            <a
+              href={lesson.videoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="block font-medium break-all text-primary-600 underline underline-offset-3 hover:text-primary-700 dark:text-primary-300"
+            >
+              {lesson.videoUrl}
+            </a>
+          ) : (
+            <p className="text-gray-500 dark:text-gray-400">Video biriktirilmagan</p>
+          )}
+          {canTeach && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => {
+                setVideoInput(lesson.videoUrl)
+                setSaveError(null)
+                setVideoModal(true)
+              }}
+            >
+              {lesson.videoUrl ? 'Havolani o‘zgartirish' : 'Video biriktirish'}
+            </Button>
+          )}
+        </Section>
+
+        <Section title="Amaliy topshiriqlar" empty={!lesson.practice.length}>
+          <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-gray-500">
+            {lesson.practice.map((p, i) => (
+              <li key={i} className="pl-1.5">
+                {p}
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        <Section title="Uy vazifasi" empty={!lesson.homework}>
+          <p>{lesson.homework}</p>
+        </Section>
+
+        <Section title="Kutilgan natijalar" empty={!lesson.outcomes.length}>
+          <ul className="space-y-2">
+            {lesson.outcomes.map((o) => (
+              <li key={o} className="flex items-start gap-2.5">
+                <Check size={17} className="mt-1 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden /> {o}
+              </li>
+            ))}
+          </ul>
+        </Section>
       </Card>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <Section icon={<CheckCircle2 size={16} />} title="Dars maqsadi">
-            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">{lesson.objective}</p>
-          </Section>
-
-          <Section icon={<BookOpen size={16} />} title="Nazariy qism">
-            <div className="flex flex-col gap-3">
-              {lesson.theory.map((p, i) => (
-                <p key={i} className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                  {p}
-                </p>
-              ))}
-            </div>
-          </Section>
-
-          <Section icon={<ListChecks size={16} />} title="Amaliy topshiriqlar">
-            <ol className="flex flex-col gap-3">
-              {lesson.practice.map((p, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary-500/10 text-xs font-semibold text-primary-600 dark:text-primary-300">
-                    {i + 1}
-                  </span>
-                  {p}
-                </li>
-              ))}
-            </ol>
-          </Section>
-
-          <Section icon={<Home size={16} />} title="Uy vazifasi">
-            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">{lesson.homework}</p>
-          </Section>
-        </div>
-
-        <div className="flex flex-col gap-6">
-          <Section icon={<Video size={16} />} title="Video material">
-            {lesson.videoUrl ? (
-              <div className="flex flex-col gap-3">
-                <a
-                  href={lesson.videoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 rounded-lg border border-gray-200 p-3 text-sm font-medium text-primary-600 transition-colors hover:border-primary-400 dark:border-edge dark:text-primary-300 dark:hover:border-primary-500/60"
-                >
-                  <MonitorPlay size={18} /> Videoni ochish
-                </a>
-                <p className="truncate text-xs text-gray-400">{lesson.videoUrl}</p>
-              </div>
-            ) : (
-              <p className="text-sm text-gray-400 dark:text-gray-500">Video hali biriktirilmagan.</p>
-            )}
-            {canTeach && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={() => {
-                  setVideoInput(lesson.videoUrl)
-                  setSaveError(null)
-                  setVideoModal(true)
-                }}
-              >
-                <Pencil size={14} /> {lesson.videoUrl ? 'Havolani o‘zgartirish' : 'Video biriktirish'}
-              </Button>
-            )}
-          </Section>
-
-          <Section icon={<Wrench size={16} />} title="Kerakli jihozlar">
-            <ul className="flex flex-col gap-2">
-              {lesson.equipment.map((e) => (
-                <li key={e} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-500" /> {e}
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section icon={<CheckCircle2 size={16} />} title="Kutilgan natijalar">
-            <ul className="flex flex-col gap-2.5">
-              {lesson.outcomes.map((o) => (
-                <li key={o} className="flex items-start gap-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                  <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-500" /> {o}
-                </li>
-              ))}
-            </ul>
-          </Section>
-        </div>
-      </div>
 
       <Modal
         open={edit !== null}
-        title="Dars ishlanmasini tahrirlash"
-        subtitle="Metodik reja, nazariya, amaliyot va dars parametrlari"
+        title="Darsni tahrirlash"
         onClose={() => setEdit(null)}
         size="2xl"
       >
@@ -481,7 +416,7 @@ export default function LessonPage() {
                 required
               />
             </Field>
-            <Field label="Nazariy qism (har bir abzats — alohida qator)">
+            <Field label="Nazariy qism, har bir abzats alohida qatorda">
               <Textarea
                 value={edit.theory}
                 onChange={(e) => setEdit({ ...edit, theory: e.target.value })}
@@ -489,7 +424,7 @@ export default function LessonPage() {
                 required
               />
             </Field>
-            <Field label="Amaliy topshiriqlar (har bir topshiriq — alohida qator)">
+            <Field label="Amaliy topshiriqlar, har biri alohida qatorda">
               <Textarea
                 value={edit.practice}
                 onChange={(e) => setEdit({ ...edit, practice: e.target.value })}
@@ -504,13 +439,13 @@ export default function LessonPage() {
               />
             </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Kerakli jihozlar (har biri — alohida qator)">
+              <Field label="Kerakli jihozlar, har biri alohida qatorda">
                 <Textarea
                   value={edit.equipment}
                   onChange={(e) => setEdit({ ...edit, equipment: e.target.value })}
                 />
               </Field>
-              <Field label="Kutilgan natijalar (har biri — alohida qator)">
+              <Field label="Kutilgan natijalar, har biri alohida qatorda">
                 <Textarea
                   value={edit.outcomes}
                   onChange={(e) => setEdit({ ...edit, outcomes: e.target.value })}
@@ -547,7 +482,7 @@ export default function LessonPage() {
                 </Select>
               </Field>
             </div>
-            {saveError && <p className="text-sm text-red-500">{saveError}</p>}
+            {saveError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{saveError}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" type="button" onClick={() => setEdit(null)}>
                 Bekor qilish
@@ -560,9 +495,9 @@ export default function LessonPage() {
         )}
       </Modal>
 
-      <Modal open={videoModal} title="Video material havolasi" onClose={() => setVideoModal(false)}>
+      <Modal open={videoModal} title="Video biriktirish" onClose={() => setVideoModal(false)}>
         <form onSubmit={saveVideo} className="flex flex-col gap-4">
-          <Field label="Video URL (YouTube, disk va h.k.)">
+          <Field label="Video havolasi">
             <Input
               value={videoInput}
               onChange={(e) => setVideoInput(e.target.value)}
@@ -570,7 +505,7 @@ export default function LessonPage() {
               type="url"
             />
           </Field>
-          {saveError && <p className="text-sm text-red-500">{saveError}</p>}
+          {saveError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{saveError}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" type="button" onClick={() => setVideoModal(false)}>
               Bekor qilish
@@ -587,7 +522,7 @@ export default function LessonPage() {
           <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
             «{lesson.title}» darsini butunlay o‘chirmoqchimisiz? Bu amalni qaytarib bo‘lmaydi.
           </p>
-          {deleteError && <p className="text-sm text-red-500">{deleteError}</p>}
+          {deleteError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{deleteError}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" type="button" onClick={() => setDeleteModal(false)}>
               Bekor qilish

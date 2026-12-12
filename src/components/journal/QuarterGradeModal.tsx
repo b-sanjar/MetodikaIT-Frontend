@@ -32,16 +32,16 @@ export default function QuarterGradeModal({ studentName, quarter, value, canEdit
   }
 
   return (
-    <Modal open title={`${studentName} · ${quarter}-chorak bahosi`} onClose={onClose} size="sm">
+    <Modal open title={`${quarter}-chorak bahosi`} subtitle={studentName} onClose={onClose} size="sm">
       <div className="flex flex-col gap-4 text-sm">
-        <div className="rounded-xl bg-gray-50 p-3 dark:bg-surface-2">
+        <div className="rounded-lg bg-gray-100 p-3.5 dark:bg-surface-2">
           {computed ? (
             <>
               <p className="text-gray-700 dark:text-gray-200">
                 Hisoblangan baho: <strong className="text-gray-900 dark:text-white">{computed.grade}</strong>{' '}
                 <span className="tabular-nums text-gray-500 dark:text-gray-400">(o‘rtacha {computed.average.toFixed(2)})</span>
               </p>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-[13px] text-gray-600 dark:text-gray-300">
                 {computed.count} ta baho asosida. Oraliq nazorat bahosi {CONTROL_WEIGHT} baravar hisoblanadi; o‘rtacha
                 yarimdan boshlab yuqoriga yaxlitlanadi (3,5 → 4, 4,5 → 5).
                 {carried > 0 && ` ${carried} tasi oldingi sinfda qo‘yilgan.`}
@@ -66,9 +66,9 @@ export default function QuarterGradeModal({ studentName, quarter, value, canEdit
                   onClick={() => save(g)}
                   aria-pressed={override === g}
                   className={cn(
-                    'h-11 rounded-lg text-lg font-bold tabular-nums transition-shadow',
+                    'h-12 cursor-pointer rounded-lg font-display text-xl font-semibold transition-shadow',
                     GRADE_TONES[g],
-                    override === g ? 'ring-2 ring-current' : 'opacity-80 hover:opacity-100',
+                    override === g ? 'ring-2 ring-current' : 'hover:ring-1 hover:ring-current',
                   )}
                 >
                   {g}

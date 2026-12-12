@@ -12,26 +12,26 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-linear-to-br from-primary-500 via-primary-600 to-violet-600 text-white shadow-lg shadow-primary-500/35 ring-1 ring-white/25 ring-inset hover:shadow-xl hover:shadow-primary-500/45 hover:brightness-110 active:scale-[0.97]',
+    'bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 dark:bg-chalk dark:text-ink dark:hover:bg-[#f8dd85] dark:active:bg-chalk',
   outline:
-    'border border-gray-300 bg-white/60 text-gray-700 shadow-sm hover:border-primary-400 hover:text-primary-600 hover:shadow-md hover:shadow-primary-500/10 dark:border-edge dark:bg-white/5 dark:text-gray-300 dark:hover:border-primary-500/60 dark:hover:text-primary-300 active:scale-[0.97]',
+    'border border-gray-300 bg-white text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-edge dark:bg-surface-2 dark:text-gray-100 dark:hover:border-gray-500 dark:hover:bg-surface-3',
   ghost:
-    'text-gray-500 hover:bg-gray-900/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100',
+    'text-gray-600 hover:bg-gray-900/6 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/8 dark:hover:text-gray-100',
   danger:
-    'bg-red-500/10 text-red-600 ring-1 ring-red-500/20 ring-inset hover:bg-red-500/20 dark:text-red-400 active:scale-[0.97]',
+    'border border-red-600/35 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-400/40 dark:text-red-300 dark:hover:bg-red-500 dark:hover:text-white',
 }
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5',
+  sm: 'h-8 px-3 text-[13px] gap-1.5',
   md: 'h-10 px-4 text-sm gap-2',
-  lg: 'h-12 px-6 text-sm gap-2',
+  lg: 'h-12 px-6 text-base gap-2',
 }
 
 export default function Button({ variant = 'primary', size = 'md', className, children, ...rest }: Props) {
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+        'inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
         variants[variant],
         sizes[size],
         className,

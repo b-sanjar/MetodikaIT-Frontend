@@ -3,7 +3,14 @@ import { AlertCircle, CalendarPlus, Check, Clock3, Crown, FileCheck, RefreshCw, 
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
-import { invalidateBoards, prefetchBoard, updateBoard, useJournalBoard } from '../hooks/useJournalBoard'
+import {
+  invalidateBoards,
+  prefetchBoard,
+  rememberedJournalClass,
+  rememberJournalClass,
+  updateBoard,
+  useJournalBoard,
+} from '../hooks/useJournalBoard'
 import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
 import { currentSchoolYear, schoolYearLabel } from '../utils/schoolYear'
@@ -19,6 +26,7 @@ import type { StudentQuarterGrade } from '../components/journal/grades'
 import LessonFormModal, { type LessonFormValues } from '../components/journal/LessonFormModal'
 import QuarterGradeModal from '../components/journal/QuarterGradeModal'
 import { Field, Select } from '../components/Field'
+import Segmented from '../components/Segmented'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import { formatDateShort } from '../utils/format'
 import { cn } from '../utils/cn'
@@ -26,7 +34,6 @@ import { cellPoints } from '../utils/points'
 import { computeQuarterGrade } from '../utils/quarterGrade'
 import type { BadgeDef, JournalBoard, JournalColumn, JournalEntry, Student } from '../types'
 
-const CLASS_KEY = 'mit:journal_active_class'
 const SUBJECT_KEY = 'mit:journal_subject'
 const PREFETCH_LIMIT = 8
 
@@ -53,7 +60,7 @@ export default function JournalPage() {
   const { user, isAdmin } = useAuth()
   const { quarter, setQuarter } = useQuarter()
 
-  const [classId, setClassId] = useState(() => localStorage.getItem(CLASS_KEY) || '')
+  const [classId, setClassId] = useState(rememberedJournalClass)
   const [subjectId, setSubjectId] = useState(() => localStorage.getItem(SUBJECT_KEY) ?? '')
   // The journal always opens on the current school year; earlier years are read-only.
   const [schoolYear, setSchoolYear] = useState(currentSchoolYear)
@@ -168,7 +175,7 @@ export default function JournalPage() {
 
   const selectClass = (id: string) => {
     setClassId(id)
-    remember(CLASS_KEY, id)
+    rememberJournalClass(id)
   }
   const selectSubject = (id: string) => {
     setSubjectId(id)
@@ -302,7 +309,7 @@ export default function JournalPage() {
   const openLessonForm = () => setLessonForm({})
 
   return (
-    <div className="animate-rise space-y-4">
+    <div className="space-y-4">
       <PageHeader
         title="Elektron jurnal"
         subtitle="Baho, davomat va chorak baholari"
@@ -327,7 +334,7 @@ export default function JournalPage() {
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 lg:flex-row lg:items-center lg:justify-between dark:border-edge dark:bg-surface">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sinf">
               {availableClasses.map((c) => (
                 <button
@@ -336,10 +343,10 @@ export default function JournalPage() {
                   onClick={() => selectClass(c.id)}
                   aria-pressed={c.id === activeClass?.id}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors',
+                    'h-10 cursor-pointer rounded-lg border px-3.5 font-display text-base font-semibold transition-colors',
                     c.id === activeClass?.id
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-surface-2 dark:text-gray-200 dark:hover:bg-surface-3',
+                      ? 'border-cover bg-cover text-white dark:border-chalk dark:bg-chalk dark:text-ink'
+                      : 'border-gray-300 bg-white text-gray-800 hover:border-gray-500 dark:border-edge dark:bg-surface dark:text-gray-100 dark:hover:border-gray-500',
                   )}
                 >
                   {c.grade}-«{c.letter}»
@@ -352,7 +359,7 @@ export default function JournalPage() {
                   aria-label="Fan"
                   value={activeSubject}
                   onChange={(e) => selectSubject(e.target.value)}
-                  className="h-9 w-auto! min-w-40"
+                  className="w-auto! min-w-40"
                 >
                   {subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -366,7 +373,7 @@ export default function JournalPage() {
                   aria-label="O‘quv yili"
                   value={schoolYear}
                   onChange={(e) => setSchoolYear(Number(e.target.value))}
-                  className="h-9 w-auto!"
+                  className="w-auto!"
                 >
                   {data.schoolYears.map((y) => (
                     <option key={y} value={y}>
@@ -375,40 +382,18 @@ export default function JournalPage() {
                   ))}
                 </Select>
               )}
-              <div className="flex rounded-lg bg-gray-100 p-0.5 dark:bg-surface-2" role="group" aria-label="Chorak">
-                {QUARTER_NAMES.map((name, i) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => {
-                      setQuarter(i + 1)
-                      setYearView(false)
-                    }}
-                    aria-pressed={!yearView && quarter === i + 1}
-                    className={cn(
-                      'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
-                      !yearView && quarter === i + 1
-                        ? 'bg-white text-gray-900 shadow-sm dark:bg-surface dark:text-white'
-                        : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
-                    )}
-                  >
-                    {name}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setYearView(true)}
-                  aria-pressed={yearView}
-                  className={cn(
-                    'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
-                    yearView
-                      ? 'bg-white text-gray-900 shadow-sm dark:bg-surface dark:text-white'
-                      : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
-                  )}
-                >
-                  Yillik
-                </button>
-              </div>
+              <Segmented<number | 'year'>
+                label="Chorak"
+                value={yearView ? 'year' : quarter}
+                onChange={(v) => {
+                  if (v !== 'year') setQuarter(v)
+                  setYearView(v === 'year')
+                }}
+                options={[
+                  ...QUARTER_NAMES.map((name, i) => ({ value: i + 1, label: name, short: name.split(' ')[0] })),
+                  { value: 'year' as const, label: 'Yillik' },
+                ]}
+              />
             </div>
           </div>
 
@@ -446,7 +431,7 @@ export default function JournalPage() {
           {isPastYear && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               <span>
-                {schoolYearLabel(schoolYear)} o‘quv yili jurnali — faqat ko‘rish uchun.
+                {schoolYearLabel(schoolYear)} o‘quv yili jurnalini ko‘ryapsiz. Uni o‘zgartirib bo‘lmaydi.
               </span>
               <button
                 type="button"
@@ -461,7 +446,7 @@ export default function JournalPage() {
           {saveError && (
             <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
-              <span className="flex-1">Baho saqlanmadi — {saveError}. Qaytadan urinib ko‘ring.</span>
+              <span className="flex-1">Baho saqlanmadi: {saveError}. Qaytadan qo‘yib ko‘ring.</span>
               <button type="button" onClick={() => setSaveError(null)} aria-label="Yopish" className="shrink-0">
                 <X size={16} />
               </button>
@@ -475,7 +460,7 @@ export default function JournalPage() {
           ) : !data.students.length ? (
             <EmptyState title="Bu sinfda o‘quvchi yo‘q" hint="«O‘quvchilar» bo‘limida sinfga o‘quvchi qo‘shing." />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-edge dark:bg-[#161a23]">
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-edge dark:bg-surface">
               {yearView ? (
                 yearGrades.loading && !yearGrades.data ? (
                   <Spinner label="Yillik baholar hisoblanmoqda…" />
@@ -483,8 +468,8 @@ export default function JournalPage() {
                   <ErrorState message={yearGrades.error ?? 'Yillik baholarni yuklab bo‘lmadi'} onRetry={yearGrades.reload} />
                 ) : (
                   <>
-                    <p className="border-b border-gray-200 px-4 py-2.5 text-xs text-gray-600 dark:border-edge dark:text-gray-300">
-                      {schoolYearLabel(schoolYear)} o‘quv yili. Yillik baho — shu vaqtgacha chiqqan chorak baholarining
+                    <p className="border-b border-gray-200 px-4 py-2.5 text-[13px] text-gray-600 dark:border-edge dark:text-gray-300">
+                      {schoolYearLabel(schoolYear)} o‘quv yili. Yillik baho shu vaqtgacha chiqqan chorak baholarining
                       o‘rtachasi. Chorak nomini bosib, o‘sha chorak jurnalini oching.
                     </p>
                     <YearGradesTable
@@ -508,15 +493,10 @@ export default function JournalPage() {
                     <p>
                       {isPastYear
                         ? `${schoolYearLabel(schoolYear)} o‘quv yilining ${quarter}-choragida dars o‘tilmagan.`
-                        : `${quarter}-chorakda hali dars o‘tilmagan.`}
+                        : `${quarter}-chorakda hali dars o‘tilmagan.${canGrade ? ' «Dars o‘tish» tugmasi bilan birinchi ustunni oching.' : ''}`}
                       {otherColumns.length > 0 &&
                         ' Boshqa sinfdan ko‘chib kelgan o‘quvchilarning u yerdagi baholari chorak bahosida hisobga olingan.'}
                     </p>
-                    {canGrade && (
-                      <Button size="sm" onClick={openLessonForm}>
-                        <CalendarPlus size={14} /> Dars o‘tish
-                      </Button>
-                    )}
                   </div>
                 )}
                 <JournalGrid
@@ -557,7 +537,7 @@ export default function JournalPage() {
                   <Clock3 size={12} className="text-amber-500" aria-hidden /> kechikdi
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="font-semibold text-sky-600 dark:text-sky-300">Sb</span> sababli
+                  <span className="font-semibold text-sky-800 dark:text-sky-300">Sb</span> sababli
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <X size={12} className="text-red-500" aria-hidden /> sababsiz
@@ -637,7 +617,7 @@ export default function JournalPage() {
           <div className="flex flex-col gap-4">
             <Field label="Sardor">
               <Select value={leaderId} onChange={(e) => setLeaderId(e.target.value)}>
-                <option value="">— belgilanmagan —</option>
+                <option value="">Belgilanmagan</option>
                 {data?.students.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}

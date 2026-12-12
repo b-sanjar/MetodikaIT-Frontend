@@ -30,7 +30,7 @@ function Grade({ grade, hint, strong }: { grade: number | null; hint?: string; s
       >
         {grade}
       </span>
-      {hint && <span className="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">{hint}</span>}
+      {hint && <span className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{hint}</span>}
     </span>
   )
 }
@@ -44,21 +44,21 @@ function average(values: (number | null | undefined)[]): string {
 export default function YearGradesTable({ students, grades, subjectId, leaderId, onQuarter, onStudent, onEditStudent }: Props) {
   const of = (s: Student) => grades[s.id]?.find((g) => g.subjectId === subjectId)
   const head =
-    'sticky top-0 z-20 border-b border-gray-200 bg-gray-50 px-2 py-3 text-center text-xs font-semibold text-gray-600 dark:border-edge dark:bg-[#1c212c] dark:text-gray-300'
-  const cell = 'border-b border-gray-200 px-2 py-2 text-center group-hover:bg-primary-50 dark:border-edge dark:group-hover:bg-[#1f2535]'
+    'sticky top-0 z-20 border-b border-gray-200 bg-gray-50 px-2 py-3 text-center text-xs font-semibold text-gray-600 dark:border-edge dark:bg-surface-2 dark:text-gray-300'
+  const cell = 'border-b border-gray-200 px-2 py-2 text-center group-hover:bg-primary-50 dark:border-edge dark:group-hover:bg-surface-3'
 
   return (
-    <div className="max-h-[calc(100vh-12rem)] overflow-auto">
+    <div className="max-h-[calc(100dvh-8rem)] overflow-auto">
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr>
-            <th className={cn(head, 'left-0 z-30 min-w-32 border-r px-3 text-left sm:min-w-56 sm:px-4')}>O‘quvchi</th>
+            <th className={cn(head, 'left-0 z-30 min-w-32 border-r-2 border-r-margin px-3 text-left sm:min-w-56 sm:px-4')}>O‘quvchi</th>
             {ROMAN.map((r, i) => (
               <th key={r} className={cn(head, 'min-w-16')}>
                 <button
                   type="button"
                   onClick={() => onQuarter(i + 1)}
-                  className="rounded px-1.5 py-0.5 hover:bg-gray-200 hover:text-gray-900 dark:hover:bg-surface-3 dark:hover:text-white"
+                  className="cursor-pointer rounded px-1.5 py-0.5 underline decoration-gray-400 underline-offset-3 hover:bg-gray-200 hover:text-gray-900 dark:hover:bg-surface-3 dark:hover:text-white"
                   title={`${i + 1}-chorak jurnalini ochish`}
                 >
                   {r} chorak
@@ -73,7 +73,7 @@ export default function YearGradesTable({ students, grades, subjectId, leaderId,
             const g = of(s)
             return (
               <tr key={s.id} className="group">
-                <td className="sticky left-0 z-10 border-r border-b border-gray-200 bg-white px-3 py-2 group-hover:bg-primary-50 sm:px-4 dark:border-edge dark:bg-[#161a23] dark:group-hover:bg-[#1f2535]">
+                <td className="sticky left-0 z-10 border-r-2 border-r-margin border-b border-b-gray-200 bg-white px-3 py-2 group-hover:bg-primary-50 sm:px-4 dark:border-b-edge dark:bg-surface dark:group-hover:bg-surface-3">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -113,18 +113,18 @@ export default function YearGradesTable({ students, grades, subjectId, leaderId,
         </tbody>
         <tfoot>
           <tr className="text-xs text-gray-600 dark:text-gray-300">
-            <th className="sticky bottom-0 left-0 z-20 border-t border-r border-gray-200 bg-gray-50 px-3 py-2.5 text-left font-semibold sm:px-4 dark:border-edge dark:bg-[#1c212c]">
+            <th className="sticky bottom-0 left-0 z-20 border-t border-r-2 border-t-gray-200 border-r-margin bg-gray-50 px-3 py-2.5 text-left font-semibold sm:px-4 dark:border-t-edge dark:bg-surface-2">
               Sinf o‘rtachasi
             </th>
             {[0, 1, 2, 3].map((i) => (
               <td
                 key={i}
-                className="sticky bottom-0 border-t border-gray-200 bg-gray-50 px-2 py-2.5 text-center font-semibold tabular-nums dark:border-edge dark:bg-[#1c212c]"
+                className="sticky bottom-0 border-t border-gray-200 bg-gray-50 px-2 py-2.5 text-center font-semibold tabular-nums dark:border-edge dark:bg-surface-2"
               >
                 {average(students.map((s) => of(s)?.quarters[i]?.grade))}
               </td>
             ))}
-            <td className="sticky bottom-0 border-t border-l border-gray-200 bg-gray-50 px-2 py-2.5 text-center font-semibold tabular-nums dark:border-edge dark:bg-[#1c212c]">
+            <td className="sticky bottom-0 border-t border-l border-gray-200 bg-gray-50 px-2 py-2.5 text-center font-semibold tabular-nums dark:border-edge dark:bg-surface-2">
               {average(students.map((s) => of(s)?.year?.grade))}
             </td>
           </tr>

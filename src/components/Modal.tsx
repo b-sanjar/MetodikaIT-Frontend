@@ -61,11 +61,14 @@ export default function Modal({
     openDialogs.push(token)
     const returnFocus = document.activeElement as HTMLElement | null
     const dialog = dialogRef.current
-    // Focus the first field (or button) unless something inside already took focus (autoFocus).
+    // Focus [data-autofocus], else the first field (or button), unless something inside already took focus (autoFocus).
     if (dialog && !dialog.contains(document.activeElement)) {
-      const first = dialog.querySelector<HTMLElement>(
-        'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
-      ) ?? dialog.querySelector<HTMLElement>(FOCUSABLE)
+      const first =
+        dialog.querySelector<HTMLElement>('[data-autofocus]') ??
+        dialog.querySelector<HTMLElement>(
+          'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+        ) ??
+        dialog.querySelector<HTMLElement>(FOCUSABLE)
       ;(first ?? dialog).focus()
     }
 
@@ -106,7 +109,7 @@ export default function Modal({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
       <div
-        className="animate-in fade-in duration-200 absolute inset-0 bg-black/60 backdrop-blur-md dark:bg-black/80"
+        className="animate-fade absolute inset-0 bg-gray-950/55 dark:bg-black/65"
         onClick={onClose}
         aria-hidden
       />
@@ -117,26 +120,25 @@ export default function Modal({
         tabIndex={-1}
         {...(title ? { 'aria-labelledby': titleId } : { 'aria-label': 'Muloqot oynasi' })}
         className={cn(
-          'animate-pop relative z-10 flex outline-none max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/95 shadow-2xl shadow-primary-950/25 backdrop-blur-2xl dark:border-edge dark:bg-surface/98 dark:shadow-black/70',
-          'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-linear-to-r before:from-primary-500 before:via-violet-500 before:to-fuchsia-500',
+          'animate-pop relative z-10 flex outline-none max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-(--shadow-sheet) dark:border-edge dark:bg-surface',
           resolvedSize,
           className,
         )}
       >
         {title && (
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-gray-100 bg-gray-50/50 px-6 py-4.5 dark:border-edge dark:bg-surface-2/60">
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 px-5 py-4 sm:px-6 dark:border-edge">
             <div className="flex items-center gap-3 min-w-0">
               {icon && (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600 dark:bg-primary-500/20 dark:text-primary-300">
+                <span className="flex shrink-0 text-primary-600 dark:text-primary-300">
                   {icon}
                 </span>
               )}
               <div className="min-w-0">
-                <h2 id={titleId} className="font-display text-lg sm:text-xl font-bold tracking-tight text-gray-900 truncate dark:text-white">
+                <h2 id={titleId} className="font-display text-lg leading-snug font-semibold text-gray-900 dark:text-white">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5 font-medium">
+                  <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
                     {subtitle}
                   </p>
                 )}
@@ -146,13 +148,13 @@ export default function Modal({
               type="button"
               onClick={onClose}
               aria-label="Yopish"
-              className="rounded-xl p-2 text-gray-400 transition-colors hover:bg-gray-200/60 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200 cursor-pointer"
+              className="-mr-2 rounded-lg p-2.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-gray-200 cursor-pointer"
             >
               <X size={18} />
             </button>
           </div>
         )}
-        <div className={cn('overflow-y-auto p-5 sm:p-7', bodyClassName)}>{children}</div>
+        <div className={cn('overflow-y-auto p-5 sm:p-6', bodyClassName)}>{children}</div>
       </div>
     </div>,
     document.body,

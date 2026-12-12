@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   ClipboardList,
@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  MonitorPlay,
   Moon,
   School,
   Sun,
@@ -19,7 +18,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import Avatar from '../components/Avatar'
-import Chip from '../components/Chip'
+import Brand from '../components/Brand'
 import { cn } from '../utils/cn'
 
 const NAV = [
@@ -36,18 +35,19 @@ const NAV = [
 // Teachers work only with their lessons, journal, students and leaderboard
 const TEACHER_HIDDEN = ['/classes', '/teachers', '/subjects']
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: 'Administrator',
-  teacher: 'O‘qituvchi',
-  viewer: 'Kuzatuvchi',
+// The four sections used during a lesson sit under the thumb on a phone; the rest are in the menu.
+const PHONE_TABS = ['/', '/lessons', '/journal', '/students']
+
+function useNavItems() {
+  const { user } = useAuth()
+  return NAV.filter((n) => !(user?.role === 'teacher' && TEACHER_HIDDEN.includes(n.to)))
 }
 
+/** The active section is a paper index tab that runs into the page beside it. */
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
-  const { user } = useAuth()
-  const items = NAV.filter((n) => !(user?.role === 'teacher' && TEACHER_HIDDEN.includes(n.to)))
   return (
-    <nav className="flex flex-col gap-1">
-      {items.map(({ to, label, icon: Icon, end }) => (
+    <nav className="flex flex-col gap-0.5 pl-3" aria-label="Bo‘limlar">
+      {useNavItems().map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
           to={to}
@@ -55,199 +55,172 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              'group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200',
+              'flex h-11 items-center gap-3 rounded-l-lg px-3 text-[15px] font-medium transition-colors duration-150',
               isActive
-                ? 'bg-linear-to-r from-primary-500 to-violet-600 text-white shadow-lg shadow-primary-500/30 ring-1 ring-white/20 ring-inset'
-                : 'text-gray-500 hover:bg-gray-900/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100',
+                ? 'bg-paper text-gray-900 dark:text-chalk'
+                : 'text-cover-ink hover:bg-white/10 hover:text-white',
             )
           }
         >
-          {({ isActive }) => (
-            <>
-              <Icon size={18} className={cn('transition-transform duration-200', !isActive && 'group-hover:scale-110')} />
-              {label}
-            </>
-          )}
+          <Icon size={18} aria-hidden />
+          {label}
         </NavLink>
       ))}
     </nav>
   )
 }
 
-function Brand() {
+function ThemeButton({ className }: { className?: string }) {
+  const { theme, toggle } = useTheme()
+  const label = theme === 'dark' ? 'Yorug‘ rejimga o‘tish' : 'Qorong‘u rejimga o‘tish'
   return (
-    <div className="flex items-center gap-2.5 px-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-primary-500 to-violet-600 text-white shadow-lg shadow-primary-500/40 ring-1 ring-white/20 ring-inset">
-        <MonitorPlay size={18} />
-      </span>
-      <div className="leading-tight">
-        <p className="font-display text-sm font-semibold text-gray-900 dark:text-white">Maktab Metodikasi</p>
-        <p className="text-[11px] text-gray-400 dark:text-gray-500">Raqamli ta’lim platformasi</p>
+    <button type="button" onClick={toggle} aria-label={label} title={label} className={className}>
+      {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
+    </button>
+  )
+}
+
+const COVER_BUTTON =
+  'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-cover-ink transition-colors hover:bg-white/10 hover:text-white'
+
+function Account({ onLogout, onNavigate }: { onLogout: () => void; onNavigate?: () => void }) {
+  const { user } = useAuth()
+  return (
+    <div className="border-t border-cover-edge px-3 pt-3">
+      <Link
+        to="/profile"
+        onClick={onNavigate}
+        className="flex items-center gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-white/10"
+        title="Profil"
+      >
+        <Avatar name={user?.name ?? '?'} photo={user?.photo} size="sm" />
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-sm font-medium text-white">{user?.name}</span>
+          <span className="block truncate text-xs text-cover-ink/80">{user?.title}</span>
+        </span>
+      </Link>
+      <div className="mt-1 flex items-center justify-between">
+        <ThemeButton className={COVER_BUTTON} />
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-cover-ink transition-colors hover:bg-white/10 hover:text-white"
+        >
+          Chiqish <LogOut size={16} aria-hidden />
+        </button>
       </div>
     </div>
   )
 }
 
 export default function MainLayout() {
-  const { user, logout } = useAuth()
-  const { theme, toggle } = useTheme()
+  const { logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [drawer, setDrawer] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
 
   const onLogout = () => {
     logout()
     navigate('/login')
   }
 
-  return (
-    <div className="app-bg isolate min-h-screen text-gray-900 dark:text-gray-100">
-      {/* Dot lattice + wandering aurora blobs behind the content (glass cards sample them) */}
-      <div aria-hidden className="dot-grid pointer-events-none fixed inset-0 -z-10 print:hidden" />
-      <div
-        aria-hidden
-        className="animate-drift pointer-events-none fixed top-[12%] left-[38%] -z-10 h-72 w-72 rounded-full bg-fuchsia-500/20 blur-[110px] dark:bg-fuchsia-500/14 print:hidden"
-        style={{ animationDelay: '-14s', animationDuration: '38s' }}
-      />
-      <div
-        aria-hidden
-        className="animate-drift pointer-events-none fixed -top-32 right-[8%] -z-10 h-96 w-120 rounded-full bg-primary-500/30 blur-[120px] dark:bg-primary-500/22 print:hidden"
-      />
-      <div
-        aria-hidden
-        className="animate-drift pointer-events-none fixed -bottom-32 left-[20%] -z-10 h-80 w-96 rounded-full bg-violet-500/25 blur-[110px] dark:bg-violet-500/16 print:hidden"
-        style={{ animationDelay: '-9s', animationDuration: '32s' }}
-      />
-      <div
-        aria-hidden
-        className="animate-drift pointer-events-none fixed top-[40%] left-[55%] -z-10 h-64 w-64 rounded-full bg-sky-500/20 blur-[100px] dark:bg-sky-500/14 print:hidden"
-        style={{ animationDelay: '-18s', animationDuration: '24s' }}
-      />
+  useEffect(() => {
+    if (!drawer) return
+    const returnTo = menuButton.current
+    closeButton.current?.focus()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      returnTo?.focus()
+    }
+  }, [drawer])
 
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 overflow-hidden border-r border-white/50 bg-white/55 py-6 backdrop-blur-2xl lg:flex dark:border-white/10 dark:bg-surface/55 print:hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-linear-to-b from-primary-500/12 via-violet-500/5 to-transparent"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-violet-500/15 blur-3xl dark:bg-violet-500/10"
-        />
-        <Brand />
-        <div className="flex-1 overflow-y-auto px-3">
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  const tabs = useNavItems().filter((n) => PHONE_TABS.includes(n.to))
+
+  return (
+    <div className="sheet min-h-screen text-gray-900 dark:text-gray-100 print:bg-none">
+      <aside className="cover fixed inset-y-0 left-0 z-30 hidden w-60 flex-col pt-5 pb-3 lg:flex print:hidden">
+        <Link to="/" className="mb-6 block px-5 text-white">
+          <Brand />
+        </Link>
+        <div className="flex-1 overflow-y-auto">
           <Nav />
         </div>
-        <div className="border-t border-gray-200/70 px-3 pt-4 dark:border-edge">
-          <div className="flex items-center gap-1">
-            <Link
-              to="/profile"
-              className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-gray-900/5 dark:hover:bg-white/5"
-              title="Profil"
-            >
-              <Avatar name={user?.name ?? '?'} photo={user?.photo} size="sm" />
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className="block truncate text-sm font-medium text-gray-900 dark:text-white">{user?.name}</span>
-                <span className="block truncate text-[11px] text-gray-400">{user?.title}</span>
-              </span>
-            </Link>
-            <button
-              onClick={onLogout}
-              aria-label="Chiqish"
-              title="Chiqish"
-              className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
-            >
-              <LogOut size={16} />
-            </button>
-          </div>
-        </div>
+        <Account onLogout={onLogout} />
       </aside>
 
-      {/* Mobile drawer */}
+      {/* The red margin rule of the exercise book */}
+      <div aria-hidden className="fixed inset-y-0 left-63 hidden w-px bg-margin/70 lg:block print:hidden" />
+
       {drawer && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setDrawer(false)} aria-hidden />
-          <aside className="animate-rise absolute inset-y-0 left-0 flex w-72 flex-col gap-6 border-r border-gray-200 bg-white py-6 dark:border-edge dark:bg-surface">
-            <div className="flex items-center justify-between pr-4">
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menyu">
+          <div className="animate-fade absolute inset-0 bg-gray-950/55" onClick={() => setDrawer(false)} aria-hidden />
+          <aside className="cover animate-drawer absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col pt-4 pb-3">
+            <div className="mb-4 flex items-center justify-between pr-3 pl-5 text-white">
               <Brand />
-              <button
-                onClick={() => setDrawer(false)}
-                aria-label="Yopish"
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 cursor-pointer"
-              >
-                <X size={18} />
+              <button ref={closeButton} type="button" onClick={() => setDrawer(false)} aria-label="Menyuni yopish" className={COVER_BUTTON}>
+                <X size={20} aria-hidden />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-3">
+            <div className="flex-1 overflow-y-auto">
               <Nav onNavigate={() => setDrawer(false)} />
             </div>
-            <div className="border-t border-gray-200/70 px-4 pt-4 dark:border-edge">
-              <Link
-                to="/profile"
-                onClick={() => setDrawer(false)}
-                className="flex items-center gap-3 rounded-lg py-1.5"
-              >
-                <Avatar name={user?.name ?? '?'} photo={user?.photo} size="sm" />
-                <span className="leading-tight">
-                  <span className="block text-sm font-medium text-gray-900 dark:text-white">{user?.name}</span>
-                  <span className="block text-[11px] text-gray-400">Profilni ochish</span>
-                </span>
-              </Link>
-            </div>
+            <Account onLogout={onLogout} onNavigate={() => setDrawer(false)} />
           </aside>
         </div>
       )}
 
-      {/* Topbar */}
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-gray-200/70 bg-white/60 px-4 backdrop-blur-xl sm:px-6 lg:pl-70 dark:border-edge dark:bg-ink/60 print:hidden">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-transparent via-primary-500/50 to-transparent"
-        />
-        <button
-          onClick={() => setDrawer(true)}
-          aria-label="Menyu"
-          className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden dark:text-gray-400 dark:hover:bg-white/5 cursor-pointer"
-        >
-          <Menu size={20} />
-        </button>
-        <div className="flex items-center gap-2 lg:hidden">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-linear-to-br from-primary-500 to-violet-600 text-white">
-            <MonitorPlay size={14} />
-          </span>
-          <span className="font-display text-sm font-semibold">Metodika IT</span>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          {user && (
-            <Chip tone={user.role === 'admin' ? 'primary' : user.role === 'teacher' ? 'green' : 'gray'} dot className="hidden sm:inline-flex">
-              {ROLE_LABELS[user.role]}
-            </Chip>
-          )}
-          <button
-            onClick={toggle}
-            aria-label="Mavzuni almashtirish"
-            title={theme === 'dark' ? 'Yorug‘ rejim' : 'Qorong‘u rejim'}
-            className="rounded-lg p-2 text-gray-500 transition-all hover:bg-gray-900/5 hover:text-gray-900 active:scale-90 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white cursor-pointer"
-          >
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-          <Link to="/profile" aria-label="Profil" className="rounded-full transition-transform hover:scale-105">
-            <Avatar name={user?.name ?? '?'} photo={user?.photo} size="sm" />
-          </Link>
-          <button
-            onClick={onLogout}
-            aria-label="Chiqish"
-            className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-red-500/10 hover:text-red-500 lg:hidden cursor-pointer"
-          >
-            <LogOut size={18} />
-          </button>
-        </div>
+      <header className="cover sticky top-0 z-20 flex h-14 items-center justify-between pr-2 pl-4 lg:hidden print:hidden">
+        <Link to="/" className="text-white">
+          <Brand />
+        </Link>
+        <ThemeButton className={COVER_BUTTON} />
       </header>
 
-      <main className="px-4 py-6 sm:px-6 lg:pl-70 lg:pr-8 print:p-0">
+      <main className="px-4 pt-5 pb-24 sm:px-6 lg:pt-8 lg:pr-8 lg:pb-10 lg:pl-72 print:p-0">
         <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>
+
+      <nav
+        aria-label="Asosiy bo‘limlar"
+        className="cover fixed inset-x-0 bottom-0 z-20 flex pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+      >
+        {tabs.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              cn(
+                'flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                isActive ? 'bg-paper text-gray-900 dark:text-chalk' : 'text-cover-ink',
+              )
+            }
+          >
+            <Icon size={20} aria-hidden />
+            {to === '/' ? 'Bosh' : label}
+          </NavLink>
+        ))}
+        <button
+          ref={menuButton}
+          type="button"
+          onClick={() => setDrawer(true)}
+          aria-expanded={drawer}
+          className="flex h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-cover-ink"
+        >
+          <Menu size={20} aria-hidden />
+          Menyu
+        </button>
+      </nav>
     </div>
   )
 }

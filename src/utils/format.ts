@@ -13,6 +13,14 @@ const MONTHS_UZ = [
   'dekabr',
 ]
 
+const WEEKDAYS_UZ = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba']
+
+/** "2026-05-12" -> "seshanba" */
+export function weekday(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return WEEKDAYS_UZ[new Date(y, m - 1, d).getDay()]
+}
+
 /** "2026-05-12" -> "12-may" */
 export function formatDateShort(iso: string): string {
   if (!iso || typeof iso !== 'string') return '—'

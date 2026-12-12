@@ -33,12 +33,12 @@ export default function PhotoViewer({ open, src, alt, onClose, actions }: Props)
       aria-modal="true"
       aria-label={alt}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-black/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-black/85 p-4"
     >
       <button
         onClick={onClose}
         aria-label="Yopish"
-        className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white/80 transition-colors hover:bg-white/20 hover:text-white cursor-pointer"
+        className="absolute top-4 right-4 rounded-lg bg-black/50 p-2.5 text-white transition-colors hover:bg-white/20 hover:text-white cursor-pointer"
       >
         <X size={20} />
       </button>
@@ -46,7 +46,7 @@ export default function PhotoViewer({ open, src, alt, onClose, actions }: Props)
         src={src}
         alt={alt}
         onClick={(e) => e.stopPropagation()}
-        className="animate-pop max-h-[75vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl shadow-black/60"
+        className="animate-pop max-h-[75vh] max-w-[92vw] rounded-xl object-contain"
       />
       {actions && (
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>

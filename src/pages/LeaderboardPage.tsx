@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Award, Crown, Info, Medal, Plus, Sparkles, Star } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import Chip from '../components/Chip'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import RankBadge from '../components/RankBadge'
+import Segmented from '../components/Segmented'
 import StudentProfileModal from '../components/StudentProfileModal'
 import { Field, Select } from '../components/Field'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import { POINT_RULES } from '../utils/points'
-import { RANKS, rankFor, starsFor } from '../utils/gamification'
+import { RANKS, rankFor } from '../utils/gamification'
 import { cn } from '../utils/cn'
 import type { LeaderboardPeriod, Student } from '../types'
 
@@ -25,38 +26,20 @@ const PERIODS: { id: LeaderboardPeriod; label: string }[] = [
 ]
 
 const REWARD_OPTIONS = [
-  { points: '5', label: '+5 — faollik uchun', reason: 'Faollik uchun' },
-  { points: '10', label: '+10 — yaxshi javob uchun', reason: 'Yaxshi javob uchun' },
-  { points: '20', label: '+20 — a’lo amaliy ish uchun', reason: 'A’lo amaliy ish uchun' },
-  { points: '50', label: '+50 — loyiha g‘olibi', reason: 'Loyiha g‘olibi' },
+  { points: '5', label: '+5 ball, faollik uchun', reason: 'Faollik uchun' },
+  { points: '10', label: '+10 ball, yaxshi javob uchun', reason: 'Yaxshi javob uchun' },
+  { points: '20', label: '+20 ball, a’lo amaliy ish uchun', reason: 'A’lo amaliy ish uchun' },
+  { points: '50', label: '+50 ball, loyiha g‘olibi', reason: 'Loyiha g‘olibi' },
 ]
 
 const PENALTY_OPTIONS = [
-  { points: '-5', label: '-5 — intizomsizlik / tayyorgarliksiz', reason: 'Intizomsizlik uchun' },
-  { points: '-10', label: '-10 — vazifa bajarmaslik / qoidabuzarlik', reason: 'Vazifa bajarmaganligi uchun' },
-  { points: '-20', label: '-20 — jiddiy intizom buzilishi', reason: 'Jiddiy qoidabuzarlik uchun' },
+  { points: '-5', label: '-5 ball, intizomsizlik / tayyorgarliksiz', reason: 'Intizomsizlik uchun' },
+  { points: '-10', label: '-10 ball, vazifa bajarmaslik / qoidabuzarlik', reason: 'Vazifa bajarmaganligi uchun' },
+  { points: '-20', label: '-20 ball, jiddiy intizom buzilishi', reason: 'Jiddiy qoidabuzarlik uchun' },
 ]
 
 /** Student joined with their points sum for the selected period. */
 type RankedStudent = Student & { periodPoints: number }
-
-const PODIUM = [
-  {
-    card: 'from-amber-400/25 to-transparent border-amber-400/50 sm:shadow-xl sm:shadow-amber-500/20',
-    glow: 'bg-amber-400/35',
-    rank: 'from-amber-400 to-orange-500 shadow-amber-500/40',
-  },
-  {
-    card: 'from-gray-400/20 to-transparent border-gray-400/40',
-    glow: 'bg-gray-400/25',
-    rank: 'from-gray-400 to-slate-500 shadow-gray-500/40',
-  },
-  {
-    card: 'from-orange-400/15 to-transparent border-orange-400/30',
-    glow: 'bg-orange-400/25',
-    rank: 'from-orange-400 to-amber-600 shadow-orange-500/40',
-  },
-]
 
 export default function LeaderboardPage() {
   const { canTeach } = useAuth()
@@ -148,282 +131,221 @@ export default function LeaderboardPage() {
     }
   }
 
-  const podium = ranked.slice(0, 3)
-  const rest = ranked.slice(3)
+  // The board of honour is for those who earned points; before anyone has, everybody is in the table.
+  const honoured = ranked.slice(0, 3).filter((s) => s.periodPoints > 0)
+  const rest = ranked.slice(honoured.length)
+  const openReward = (s: Student) => {
+    setRewarding(s)
+    setActionType('reward')
+    setRewardPoints('10')
+    setRewardBadge('')
+    setSaveError(null)
+  }
   // Profile modal reads the fresh student from the list so reward updates show through
   const viewingIndex = ranked.findIndex((s) => s.id === viewingId)
   const viewing = viewingIndex >= 0 ? ranked[viewingIndex] : null
 
   return (
-    <div className="animate-rise">
-      <PageHeader
-        title="O‘quvchilar reytingi"
-        subtitle="Ball, unvon va yutuqlar — o‘quvchini bosib to‘liq profilini ko‘ring"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="w-44">
-              <option value="all">Barcha fanlar</option>
-              {data.subjects.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.name}
-                </option>
-              ))}
-            </Select>
-            <Select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="w-40">
-              <option value="all">Barcha sinflar</option>
-              {data.classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.grade}-«{c.letter}» sinf
-                </option>
-              ))}
-            </Select>
-          </div>
-        }
-      />
+    <div>
+      <PageHeader title="Reyting" subtitle="Ballar jurnaldagi baho va davomatdan yig‘iladi. O‘quvchi ustiga bosib, uning hisobotini oching" />
 
-      {/* Period tabs & active filter badge */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex w-fit gap-1 rounded-lg border border-gray-100 bg-gray-50/60 p-1 dark:border-edge dark:bg-surface-2">
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPeriod(p.id)}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
-                period === p.id
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white'
-                  : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
-              )}
-            >
-              {p.label}
-            </button>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <Segmented
+          label="Davr"
+          value={period}
+          onChange={setPeriod}
+          options={PERIODS.map((p) => ({ value: p.id, label: p.label }))}
+          className="w-full sm:w-auto"
+        />
+        <Select
+          aria-label="Sinf"
+          value={classFilter}
+          onChange={(e) => setClassFilter(e.target.value)}
+          className="min-w-0 flex-1 sm:w-44! sm:flex-none"
+        >
+          <option value="all">Barcha sinflar</option>
+          {data.classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.grade}-«{c.letter}» sinf
+            </option>
           ))}
-        </div>
-        <div className="text-xs text-gray-500 dark:text-gray-400">
-          <span className="font-semibold text-primary-500">
-            {subjectFilter === 'all'
-              ? 'Barcha fanlar'
-              : data.subjects.find((s) => s.id === subjectFilter)?.name || 'Tanlangan fan'}
-          </span>{' '}
-          bo‘yicha reyting · {ranked.length} ta o‘quvchi
-        </div>
+        </Select>
+        <Select
+          aria-label="Fan"
+          value={subjectFilter}
+          onChange={(e) => setSubjectFilter(e.target.value)}
+          className="min-w-0 flex-1 sm:w-48! sm:flex-none"
+        >
+          <option value="all">Barcha fanlar</option>
+          {data.subjects.map((sub) => (
+            <option key={sub.id} value={sub.id}>
+              {sub.name}
+            </option>
+          ))}
+        </Select>
       </div>
 
       {!ranked.length ? (
-        <EmptyState title="Bu davrda ball to‘plagan o‘quvchilar yo‘q" />
+        <EmptyState title="O‘quvchi topilmadi" hint="Boshqa sinf yoki davrni tanlab ko‘ring." />
       ) : (
         <>
-          {/* Podium */}
-          <div className="stagger mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {podium.map((s, i) => {
-              const rank = rankFor(s.points)
-              const RankIcon = rank.icon
-              return (
-                <Card
-                  key={s.id}
-                  hover
-                  onClick={() => setViewingId(s.id)}
-                  className={cn(
-                    'relative cursor-pointer overflow-hidden border bg-linear-to-b p-5 text-center',
-                    PODIUM[i].card,
-                  )}
-                >
-                  <div
-                    aria-hidden
-                    className={cn(
-                      'pointer-events-none absolute -top-14 left-1/2 h-32 w-52 -translate-x-1/2 rounded-full blur-3xl',
-                      PODIUM[i].glow,
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'absolute top-3 left-3 flex h-7 w-7 items-center justify-center rounded-full bg-linear-to-br text-xs font-bold text-white shadow-lg ring-1 ring-white/30 ring-inset',
-                      PODIUM[i].rank,
-                    )}
-                  >
-                    {i + 1}
-                  </span>
-                  <div className="absolute top-3 right-3 text-gray-300 dark:text-gray-600">
-                    {i === 0 ? (
-                      <Crown size={20} className="animate-float text-amber-400" />
-                    ) : (
-                      <Medal size={20} />
-                    )}
-                  </div>
-                  <Avatar name={s.name} size="lg" className="mx-auto" />
-                  <p className="mt-3 font-semibold text-gray-900 dark:text-white">{s.name}</p>
-                  <p className="text-xs text-gray-400">{className(s.classId)} sinf</p>
-                  <span
-                    className={cn(
-                      'mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset',
-                      rank.chip,
-                    )}
-                  >
-                    <RankIcon size={11} /> {rank.name}
-                  </span>
-                  <div className="mt-2 flex items-center justify-center gap-0.5">
-                    {Array.from({ length: starsFor(s.points) }).map((_, k) => (
-                      <Star key={k} size={14} className="fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <p className="font-display mt-2 text-3xl font-semibold text-gray-900 tabular-nums dark:text-white">{s.periodPoints}</p>
-                  <p className="text-[11px] text-gray-400">{period === 'all' ? 'ball' : 'davr bali'}</p>
-                  {canTeach && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="relative mt-3"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setRewarding(s)
-                        setRewardPoints('10')
-                        setRewardBadge('')
-                        setSaveError(null)
-                      }}
+          {honoured.length > 0 && (
+            <section className="board mb-6 rounded-xl px-5 py-6 sm:px-8" aria-label="Hurmat taxtasi">
+              <h2 className="font-display text-xl font-semibold text-white">Hurmat taxtasi</h2>
+              <ol className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-3">
+                {honoured.map((s, i) => (
+                  <li key={s.id} className="flex items-start gap-4">
+                    <span
+                      className={cn(
+                        'w-8 shrink-0 text-right font-display text-5xl leading-none font-semibold',
+                        i === 0 ? 'text-chalk' : 'text-white/60',
+                      )}
                     >
-                      <Plus size={13} /> Ball
-                    </Button>
-                  )}
-                </Card>
-              )
-            })}
-          </div>
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setViewingId(s.id)}
+                        className="cursor-pointer text-left text-lg leading-snug font-semibold text-white underline-offset-4 hover:underline"
+                      >
+                        {s.name}
+                      </button>
+                      <p className="text-sm text-[#cfe0d6]">{className(s.classId)} sinf</p>
+                      <p className="mt-1.5 text-white">
+                        <span className="font-display text-2xl font-semibold tabular-nums">{s.periodPoints}</span>{' '}
+                        <span className="text-sm">ball</span>
+                      </p>
+                      {canTeach && (
+                        <button
+                          type="button"
+                          onClick={() => openReward(s)}
+                          aria-label={`${s.name}ga ball berish yoki ayirish`}
+                          className="mt-1 cursor-pointer text-sm font-medium text-chalk underline underline-offset-4 hover:text-white"
+                        >
+                          Ball berish
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
-          {/* Table */}
-          <Card className="overflow-x-auto">
-            <table className="w-full min-w-160 text-sm">
-              <thead>
-                <tr className="border-b border-gray-100 text-left dark:border-edge">
-                  <th className="w-12 px-4 py-3 font-medium text-gray-500 dark:text-gray-400">#</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">O‘quvchi</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Sinf</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Unvon</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Nishonlar</th>
-                  <th className="px-4 py-3 text-right font-medium text-gray-500 dark:text-gray-400">Ball</th>
-                  {canTeach && <th className="w-24 px-4 py-3" />}
-                </tr>
-              </thead>
-              <tbody>
-                {rest.map((s, i) => {
-                  const rank = rankFor(s.points)
-                  const RankIcon = rank.icon
-                  return (
+          {rest.length > 0 && (
+            <Card className="overflow-hidden">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50 text-left text-[13px] text-gray-600 dark:border-edge dark:bg-surface-2 dark:text-gray-300">
+                    <th className="w-10 py-2.5 pl-4 text-right font-medium">O‘rin</th>
+                    <th className="px-3 py-2.5 font-medium">O‘quvchi</th>
+                    <th className="hidden px-3 py-2.5 font-medium sm:table-cell">Unvon</th>
+                    <th className="hidden px-3 py-2.5 font-medium md:table-cell">Nishonlar</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Ball</th>
+                    {canTeach && (
+                      <th className="w-12 py-2.5 pr-3">
+                        <span className="sr-only">Amal</span>
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rest.map((s, i) => (
                     <tr
                       key={s.id}
-                      onClick={() => setViewingId(s.id)}
-                      className="cursor-pointer border-b border-gray-50 transition-colors last:border-0 hover:bg-primary-500/5 dark:border-edge/50 dark:hover:bg-white/3"
+                      className="border-b border-gray-200 last:border-0 hover:bg-primary-50 dark:border-edge dark:hover:bg-surface-2"
                     >
-                      <td className="px-4 py-3 font-semibold text-gray-400 tabular-nums">{i + 4}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
-                          <Avatar name={s.name} size="sm" />
-                          <span className="font-medium whitespace-nowrap text-gray-900 dark:text-gray-100">{s.name}</span>
-                        </div>
+                      <td className="py-2 pl-4 text-right text-gray-500 tabular-nums dark:text-gray-400">
+                        {i + 1 + honoured.length}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-500 dark:text-gray-400">{className(s.classId)}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset',
-                            rank.chip,
-                          )}
+                      <td className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => setViewingId(s.id)}
+                          className="group flex w-full cursor-pointer items-center gap-2.5 text-left"
                         >
-                          <RankIcon size={11} /> {rank.name}
-                        </span>
+                          <Avatar name={s.name} size="sm" className="max-sm:hidden" />
+                          <span className="min-w-0 leading-tight">
+                            <span className="block font-medium text-gray-900 group-hover:text-primary-600 group-hover:underline dark:text-gray-100 dark:group-hover:text-primary-300">
+                              {s.name}
+                            </span>
+                            <span className="text-[13px] text-gray-500 dark:text-gray-400">{className(s.classId)} sinf</span>
+                          </span>
+                        </button>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {s.badges.length ? (
-                            s.badges.map((b) => {
-                              const def = badgeDefs.find((d) => d.id === b)
-                              return (
-                                <Chip key={b} tone="amber" className="gap-1">
-                                  <Award size={11} /> {def?.name ?? b}
-                                </Chip>
-                              )
-                            })
-                          ) : (
-                            <span className="text-xs text-gray-300 dark:text-gray-600">—</span>
-                          )}
-                        </div>
+                      <td className="hidden px-3 py-2 sm:table-cell">
+                        <RankBadge rank={rankFor(s.points)} />
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums dark:text-white">
+                      <td className="hidden px-3 py-2 text-[13px] text-gray-700 md:table-cell dark:text-gray-300">
+                        {s.badges.map((b) => badgeDefs.find((d) => d.id === b)?.name ?? b).join(', ')}
+                      </td>
+                      <td className="px-3 py-2 text-right text-base font-semibold text-gray-900 tabular-nums dark:text-white">
                         {s.periodPoints}
                       </td>
                       {canTeach && (
-                        <td className="px-4 py-3 text-right">
+                        <td className="py-2 pr-3 text-right">
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setRewarding(s)
-                              setRewardPoints('10')
-                              setRewardBadge('')
-                              setSaveError(null)
-                            }}
+                            onClick={() => openReward(s)}
+                            aria-label={`${s.name}ga ball berish yoki ayirish`}
+                            title="Ball berish yoki ayirish"
                           >
-                            <Plus size={13} /> Ball
+                            <Plus size={14} aria-hidden /> <span className="max-sm:hidden">Ball</span>
                           </Button>
                         </td>
                       )}
                     </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </Card>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          )}
 
-          {/* How points are earned */}
-          <Card className="mt-6 p-5 sm:p-6">
-            <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-500/10 text-primary-500">
-                <Info size={16} />
-              </span>
-              Ballar qanday to‘planadi?
-            </h2>
-            <p className="mb-4 text-xs text-gray-400">
-              Jurnaldagi baho va davomat avtomatik ballga aylanadi, o‘qituvchi esa faollik uchun qo‘shimcha rag‘bat beradi
-            </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {POINT_RULES.map((r) => (
-                <div
-                  key={r.label}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 bg-gray-50/60 px-3.5 py-2.5 dark:border-edge dark:bg-surface-2"
-                >
-                  <span className="text-sm text-gray-600 dark:text-gray-300">{r.label}</span>
-                  <Chip tone="green">{r.value}</Chip>
-                </div>
-              ))}
+          <details className="group mt-6 rounded-xl border border-gray-200 bg-white dark:border-edge dark:bg-surface">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-display text-lg font-semibold text-gray-900 dark:text-white">
+              Ballar qanday yig‘iladi
+              <ChevronDown size={20} className="text-gray-500 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <div className="grid gap-8 border-t border-gray-200 px-5 py-5 md:grid-cols-3 dark:border-edge">
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Jurnaldan</h3>
+                <dl className="mt-2 divide-y divide-gray-200 text-sm dark:divide-edge">
+                  {POINT_RULES.map((r) => (
+                    <div key={r.label} className="flex justify-between gap-3 py-1.5">
+                      <dt className="text-gray-700 dark:text-gray-300">{r.label}</dt>
+                      <dd className="font-medium whitespace-nowrap text-gray-900 tabular-nums dark:text-white">{r.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Unvonlar</h3>
+                <dl className="mt-2 divide-y divide-gray-200 text-sm dark:divide-edge">
+                  {RANKS.map((r) => (
+                    <div key={r.id} className="flex items-center justify-between gap-3 py-1.5">
+                      <dt>
+                        <RankBadge rank={r} />
+                      </dt>
+                      <dd className="text-gray-700 tabular-nums dark:text-gray-300">{r.min} balldan</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Nishonlar</h3>
+                <dl className="mt-2 divide-y divide-gray-200 text-sm dark:divide-edge">
+                  {badgeDefs.map((b) => (
+                    <div key={b.id} className="py-1.5">
+                      <dt className="font-medium text-gray-900 dark:text-white">{b.name}</dt>
+                      <dd className="text-[13px] text-gray-600 dark:text-gray-300">{b.description}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-edge">
-              <span className="text-xs text-gray-400">Unvonlar:</span>
-              {RANKS.map((r) => {
-                const RankIcon = r.icon
-                return (
-                  <span
-                    key={r.id}
-                    title={`${r.min}+ ball`}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset',
-                      r.chip,
-                    )}
-                  >
-                    <RankIcon size={11} /> {r.name} · {r.min}+
-                  </span>
-                )
-              })}
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-edge">
-              <span className="text-xs text-gray-400">Nishonlar:</span>
-              {badgeDefs.map((b) => (
-                <Chip key={b.id} tone="amber" className="gap-1" title={b.description}>
-                  <Award size={11} /> {b.name}
-                </Chip>
-              ))}
-            </div>
-          </Card>
+          </details>
         </>
       )}
 
@@ -437,46 +359,24 @@ export default function LeaderboardPage() {
 
       <Modal
         open={rewarding !== null}
-        title={rewarding ? `${actionType === 'reward' ? 'Rag‘batlantirish' : 'Jazo / Ball ayirish'}: ${rewarding.name}` : ''}
+        title={rewarding?.name ?? ''}
+        subtitle={rewarding ? `Hozir ${rewarding.points} ball` : undefined}
         onClose={() => setRewarding(null)}
       >
         <div className="flex flex-col gap-4">
-          {/* Action type switch */}
-          <div className="flex rounded-lg bg-gray-100 p-1 dark:bg-white/5">
-            <button
-              type="button"
-              onClick={() => {
-                setActionType('reward')
-                setRewardPoints('10')
-              }}
-              className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all',
-                actionType === 'reward'
-                  ? 'bg-white text-emerald-600 shadow-xs dark:bg-surface dark:text-emerald-400'
-                  : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
-              )}
-            >
-              <Sparkles size={14} className="text-emerald-500" />
-              <span>Rag‘bat (+ ball)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActionType('penalty')
-                setRewardPoints('-10')
-                setRewardBadge('')
-              }}
-              className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all',
-                actionType === 'penalty'
-                  ? 'bg-white text-red-600 shadow-xs dark:bg-surface dark:text-red-400'
-                  : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
-              )}
-            >
-              <AlertTriangle size={14} className="text-red-500" />
-              <span>Jazo (- ball)</span>
-            </button>
-          </div>
+          <Segmented<'reward' | 'penalty'>
+            label="Amal"
+            value={actionType}
+            onChange={(t) => {
+              setActionType(t)
+              setRewardPoints(t === 'reward' ? '10' : '-10')
+              if (t === 'penalty') setRewardBadge('')
+            }}
+            options={[
+              { value: 'reward', label: 'Ball berish' },
+              { value: 'penalty', label: 'Ball ayirish' },
+            ]}
+          />
 
           <Field label={actionType === 'reward' ? 'Qo‘shiladigan ball' : 'Ayiriladigan ball'}>
             <Select value={rewardPoints} onChange={(e) => setRewardPoints(e.target.value)}>
@@ -494,20 +394,20 @@ export default function LeaderboardPage() {
                 <option value="">Nishonsiz</option>
                 {badgeDefs.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name} — {b.description}
+                    {b.name}: {b.description}
                   </option>
                 ))}
               </Select>
             </Field>
           )}
 
-          <p className="text-xs text-gray-400">
+          <p className="text-[13px] text-gray-600 dark:text-gray-300">
             {actionType === 'reward'
-              ? 'Ballar o‘quvchining umumiy va davriy reytingiga qo‘shiladi.'
-              : 'Jazo bali o‘quvchining umumiy va davriy reytingidan chegiriladi.'}
+              ? 'Ball darhol reytingga qo‘shiladi va ota-onalar portalida sababi bilan ko‘rinadi.'
+              : 'Ball darhol reytingdan ayriladi va ota-onalar portalida sababi bilan ko‘rinadi.'}
           </p>
 
-          {saveError && <p className="text-sm text-red-500">{saveError}</p>}
+          {saveError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{saveError}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setRewarding(null)}>
               Bekor qilish
@@ -515,7 +415,7 @@ export default function LeaderboardPage() {
             <Button
               onClick={giveReward}
               disabled={saving}
-              className={cn(actionType === 'penalty' && 'bg-red-600 hover:bg-red-700 text-white')}
+              variant={actionType === 'penalty' ? 'danger' : 'primary'}
             >
               {saving ? 'Saqlanmoqda...' : actionType === 'reward' ? 'Ball berish' : 'Ball ayirish'}
             </Button>

@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { AlertCircle, BookOpen, Check, Clock3, FileCheck, UserCheck, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlertCircle, Check, Clock3, FileCheck, UserCheck, X } from 'lucide-react'
 import Button from '../Button'
-import Chip from '../Chip'
 import Modal from '../Modal'
 import { Input } from '../Field'
 import type { Attendance, JournalEntry } from '../../types'
 import { cn } from '../../utils/cn'
 import { formatDateShort } from '../../utils/format'
+import { GRADE_TEXT } from './grades'
 
 export interface CellTarget {
   studentId: string
@@ -42,6 +42,16 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
   const [note, setNote] = useState(target.entry?.note ?? '')
   const isAbsent = ABSENT.includes(attendance)
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isAbsent || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') return
+      if (['2', '3', '4', '5'].includes(e.key)) setGrade(e.key)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isAbsent])
+
   const save = () =>
     onSave({
       grade: !isAbsent && grade ? Number(grade) : null,
@@ -53,61 +63,54 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
   return (
     <Modal
       open
-      title={`${target.studentName} · ${formatDateShort(target.date)}`}
-      subtitle={`${classLabel} sinf`}
+      title={target.studentName}
+      subtitle={`${classLabel} sinf, ${formatDateShort(target.date)}`}
       onClose={onClose}
       size="lg"
     >
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="primary">
-          <BookOpen size={12} /> {target.lessonTitle}
-        </Chip>
+      <p className="text-sm text-gray-700 dark:text-gray-200">
+        {target.lessonTitle}
         {target.isControl && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2 py-0.5 text-xs font-semibold text-purple-700 dark:text-purple-300">
-            <FileCheck size={12} aria-hidden /> Oraliq nazorat · chorak bahosida 2 baravar
+          <span className="mt-1 flex items-center gap-1.5 text-purple-600 dark:text-purple-300">
+            <FileCheck size={15} aria-hidden /> Oraliq nazorat, chorak bahosida ikki baravar hisoblanadi
           </span>
         )}
-      </div>
+      </p>
 
-      {/* Attendance Selection Buttons */}
       <div>
-        <p className="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-200">
-          Davomat holati
+        <p className="mb-1.5 block text-[13px] font-medium text-gray-700 dark:text-gray-300">
+          Davomat
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             {
               value: 'keldi',
               label: 'Keldi',
-              desc: 'Darsda qatnashdi',
               icon: Check,
               activeClass:
-                'border-emerald-500 bg-emerald-500/15 text-emerald-700 ring-2 ring-emerald-500/40 dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300',
+                'border-emerald-600 bg-emerald-100 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-400/20 dark:text-emerald-200',
             },
             {
               value: 'kechikdi',
               label: 'Kechikdi',
-              desc: 'Kechikib keldi',
               icon: Clock3,
               activeClass:
-                'border-amber-500 bg-amber-500/15 text-amber-700 ring-2 ring-amber-500/40 dark:border-amber-400 dark:bg-amber-500/20 dark:text-amber-300',
+                'border-amber-600 bg-amber-100 text-amber-800 dark:border-amber-400 dark:bg-amber-400/20 dark:text-amber-200',
             },
             {
               value: 'sababli',
-              label: 'Sababli',
-              desc: 'Kelmadi (sababli)',
+              label: 'Sababli kelmadi',
               icon: UserCheck,
               activeClass:
-                'border-sky-500 bg-sky-500/15 text-sky-700 ring-2 ring-sky-500/40 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300',
+                'border-sky-600 bg-sky-100 text-sky-800 dark:border-sky-400 dark:bg-sky-400/20 dark:text-sky-200',
             },
             {
               value: 'sababsiz',
-              label: 'Sababsiz',
-              desc: 'Kelmadi (sababsiz)',
+              label: 'Sababsiz kelmadi',
               icon: X,
               activeClass:
-                'border-red-500 bg-red-500/15 text-red-700 ring-2 ring-red-500/40 dark:border-red-400 dark:bg-red-500/20 dark:text-red-300',
+                'border-red-600 bg-red-100 text-red-800 dark:border-red-400 dark:bg-red-400/20 dark:text-red-200',
             },
           ].map((item) => {
             const Icon = item.icon
@@ -126,15 +129,14 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
                   }
                 }}
                 className={cn(
-                  'flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition-all cursor-pointer',
+                  'flex h-14 cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-left transition-colors',
                   isSelected
                     ? item.activeClass
-                    : 'border-gray-200 bg-white/60 text-gray-600 hover:border-gray-300 hover:bg-gray-50 dark:border-edge dark:bg-surface-2 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:bg-surface-3',
+                    : 'border-gray-300 bg-white text-gray-600 hover:border-gray-500 dark:border-edge dark:bg-surface-2 dark:text-gray-300 dark:hover:border-gray-500',
                 )}
               >
-                <Icon size={18} className="mb-1" />
-                <span className="text-xs font-bold leading-tight">{item.label}</span>
-                <span className="text-[10px] opacity-75">{item.desc}</span>
+                <Icon size={18} className="shrink-0" aria-hidden />
+                <span className="text-sm leading-tight font-medium">{item.label}</span>
               </button>
             )
           })}
@@ -158,7 +160,7 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
                 key={preset}
                 type="button"
                 onClick={() => setNote(preset)}
-                className="rounded-md border border-sky-200 bg-white/90 px-2 py-0.5 text-xs text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-surface dark:text-sky-300 cursor-pointer"
+                className="rounded-md border border-sky-200 bg-white px-2 py-0.5 text-xs text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-surface dark:text-sky-300 cursor-pointer"
               >
                 {preset}
               </button>
@@ -170,8 +172,8 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
       {/* Baho qo'yish tugmalari */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">
-            Darsdagi bahosi
+          <p className="text-[13px] font-medium text-gray-700 dark:text-gray-300">
+            Baho
           </p>
           {grade && !isAbsent && (
             <button
@@ -186,7 +188,7 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
         </div>
 
         {isAbsent ? (
-          <div className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 p-3.5 text-center text-xs text-gray-500 dark:border-edge dark:bg-surface-2 dark:text-gray-400">
+          <div className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-gray-200 bg-gray-50 p-3.5 text-center text-xs text-gray-500 dark:border-edge dark:bg-surface-2 dark:text-gray-400">
             <AlertCircle size={14} className="text-amber-500 shrink-0" />
             <span>O‘quvchi darsga kelmagan deb belgilanganda baho qo‘yilmaydi.</span>
           </div>
@@ -197,33 +199,29 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
                 val: '5',
                 title: 'A’lo',
                 pts: '+15 ball',
-                tone: 'border-emerald-500 text-emerald-600 dark:text-emerald-300',
-                bg: 'bg-emerald-500/10 hover:bg-emerald-500/20',
-                active: 'bg-emerald-500 text-white ring-2 ring-emerald-500/50 shadow-md shadow-emerald-500/30',
+                tone: GRADE_TEXT[5],
+                active: 'border-transparent bg-emerald-700 text-white',
               },
               {
                 val: '4',
                 title: 'Yaxshi',
                 pts: '+10 ball',
-                tone: 'border-primary-500 text-primary-600 dark:text-primary-300',
-                bg: 'bg-primary-500/10 hover:bg-primary-500/20',
-                active: 'bg-primary-500 text-white ring-2 ring-primary-500/50 shadow-md shadow-primary-500/30',
+                tone: GRADE_TEXT[4],
+                active: 'border-transparent bg-primary-600 text-white',
               },
               {
                 val: '3',
                 title: 'Qoniqarli',
                 pts: '+5 ball',
-                tone: 'border-amber-500 text-amber-600 dark:text-amber-300',
-                bg: 'bg-amber-500/10 hover:bg-amber-500/20',
-                active: 'bg-amber-500 text-white ring-2 ring-amber-500/50 shadow-md shadow-amber-500/30',
+                tone: GRADE_TEXT[3],
+                active: 'border-transparent bg-amber-700 text-white',
               },
               {
                 val: '2',
                 title: 'Qoniqarsiz',
                 pts: '-10 ball',
-                tone: 'border-red-500 text-red-600 dark:text-red-300',
-                bg: 'bg-red-500/10 hover:bg-red-500/20',
-                active: 'bg-red-500 text-white ring-2 ring-red-500/50 shadow-md shadow-red-500/30',
+                tone: GRADE_TEXT[2],
+                active: 'border-transparent bg-red-600 text-white',
               },
             ].map((gradeBtn) => {
               const isSelected = grade === gradeBtn.val
@@ -232,32 +230,21 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
                   key={gradeBtn.val}
                   type="button"
                   onClick={() => setGrade(isSelected ? '' : gradeBtn.val)}
+                  aria-pressed={isSelected}
                   className={cn(
-                    'relative flex flex-col items-center justify-center rounded-xl border p-3 transition-all cursor-pointer select-none',
+                    'flex cursor-pointer flex-col items-center rounded-lg border py-2.5 transition-colors select-none',
                     isSelected
                       ? gradeBtn.active
-                      : cn('border-gray-200 dark:border-edge bg-white/70 dark:bg-surface-2', gradeBtn.bg),
+                      : 'border-gray-300 bg-white hover:border-gray-500 dark:border-edge dark:bg-surface-2 dark:hover:border-gray-500',
                   )}
                 >
-                  <span className={cn('text-2xl font-black leading-none', !isSelected && gradeBtn.tone)}>
+                  <span className={cn('font-display text-3xl leading-none font-semibold', !isSelected && gradeBtn.tone)}>
                     {gradeBtn.val}
                   </span>
-                  <span className={cn('mt-1 text-xs font-semibold', isSelected ? 'text-white' : 'text-gray-700 dark:text-gray-200')}>
+                  <span className={cn('mt-1.5 text-[13px]', !isSelected && 'text-gray-700 dark:text-gray-200')}>
                     {gradeBtn.title}
                   </span>
-                  <span
-                    className={cn(
-                      'text-[10px] font-medium',
-                      isSelected ? 'text-white/80' : 'text-gray-400 dark:text-gray-500',
-                    )}
-                  >
-                    {gradeBtn.pts}
-                  </span>
-                  {isSelected && (
-                    <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white text-emerald-600 shadow-xs">
-                      <Check size={10} strokeWidth={3} />
-                    </span>
-                  )}
+                  <span className={cn('text-xs', !isSelected && 'text-gray-500 dark:text-gray-400')}>{gradeBtn.pts}</span>
                 </button>
               )
             })}
@@ -266,16 +253,16 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
       </div>
 
       {/* Kamchilik bor / Keyingi darsda so'ralsin */}
-      <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3.5 dark:bg-amber-500/10">
+      <div className="border-t border-gray-200 pt-4 dark:border-edge">
         <label className="flex cursor-pointer items-center gap-2.5 select-none">
           <input
             type="checkbox"
             checked={needsWork}
             onChange={(e) => setNeedsWork(e.target.checked)}
-            className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+            className="h-4.5 w-4.5 accent-primary-600 dark:accent-chalk"
           />
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200">
-            <AlertCircle size={15} /> Kamchilik bor / Keyingi darsda so‘ralsin
+          <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
+            Kamchilik bor, keyingi darsda so‘ralsin
           </span>
         </label>
 
@@ -293,7 +280,7 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
                     key={preset}
                     type="button"
                     onClick={() => setNote(preset)}
-                    className="rounded-md border border-gray-200 bg-white/80 px-2 py-0.5 text-xs text-gray-600 transition-colors hover:border-amber-400 hover:text-amber-600 dark:border-edge dark:bg-surface/80 dark:text-gray-300 cursor-pointer"
+                    className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-600 transition-colors hover:border-amber-400 hover:text-amber-600 dark:border-edge dark:bg-surface dark:text-gray-300 cursor-pointer"
                   >
                     {preset}
                   </button>
@@ -304,12 +291,14 @@ export default function CellEditor({ target, classLabel, onClose, onSave }: Prop
         )}
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex items-center justify-end gap-2 pt-2">
+        <p className="mr-auto hidden text-[13px] text-gray-500 sm:block dark:text-gray-400">
+          Klaviatura: 2–5 baho qo‘yadi, Enter saqlaydi
+        </p>
         <Button variant="ghost" onClick={onClose}>
           Bekor qilish
         </Button>
-        {/* Instant Save with 0ms delay */}
-        <Button onClick={save}>
+        <Button onClick={save} data-autofocus>
           Saqlash
         </Button>
       </div>

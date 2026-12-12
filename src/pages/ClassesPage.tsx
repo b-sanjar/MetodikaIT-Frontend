@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { GraduationCap, Pencil, Plus, Trash2, UserCheck, Users } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import * as api from '../services/api'
 import { GRADES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
@@ -8,6 +8,7 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import RowActions from '../components/RowActions'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import type { ClassGroup } from '../types'
@@ -84,10 +85,10 @@ export default function ClassesPage() {
   }
 
   return (
-    <div className="animate-rise">
+    <div>
       <PageHeader
         title="Sinflar"
-        subtitle="Sinf guruhlari, biriktirilgan rahbar, tyutor va o‘quvchilar soni"
+        subtitle={`Maktabda ${data.classes.length} ta sinf bor`}
         actions={
           isAdmin && (
             <Button
@@ -110,17 +111,31 @@ export default function ClassesPage() {
       {!data.classes.length ? (
         <EmptyState title="Sinflar ro‘yxati bo‘sh" hint="Birinchi sinf guruhini qo‘shing" />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.classes.map((c) => (
-            <Card key={c.id} className="flex flex-col p-5">
-              <div className="flex items-start justify-between">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-500/10 text-base font-semibold text-primary-600 dark:text-primary-300">
-                  {c.grade}{c.letter}
-                </span>
-                {isAdmin && (
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => {
+        <Card className="overflow-hidden">
+          <ul>
+            {data.classes.map((c) => {
+              const label = `${c.grade}-«${c.letter}»`
+              return (
+                <li key={c.id} className="flex items-center gap-3 py-3 pr-2 pl-4 sm:gap-6 sm:pr-3 sm:pl-5 border-b border-gray-200 last:border-0 dark:border-edge">
+                  <h2 className="w-16 shrink-0 font-display text-xl font-semibold whitespace-nowrap sm:w-20 sm:text-2xl text-gray-900 dark:text-white">{label}</h2>
+                  <dl className="grid min-w-0 flex-1 gap-x-6 gap-y-0.5 text-sm sm:grid-cols-[1fr_1fr_7rem]">
+                    {[
+                      ['Rahbari', c.teacherName || teacherName(c.teacherId)],
+                      ['Tyutori', c.tutorName || teacherName(c.tutorId)],
+                      ['O‘quvchilar', String(studentCount(c.id))],
+                    ].map(([term, value]) => (
+                      <div key={term} className="flex gap-1.5 sm:block">
+                        <dt className="text-gray-500 dark:text-gray-400">{term}</dt>
+                        <dd className={value ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}>
+                          {value || 'belgilanmagan'}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {isAdmin && (
+                    <RowActions
+                      name={`${label} sinf`}
+                      onEdit={() => {
                         setForm({
                           id: c.id,
                           grade: c.grade,
@@ -130,54 +145,23 @@ export default function ClassesPage() {
                         })
                         setActionError(null)
                       }}
-                      aria-label="Tahrirlash"
-                      className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-primary-500/10 hover:text-primary-500 cursor-pointer"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      onClick={() => {
+                      onDelete={() => {
                         setRemoving(c)
                         setActionError(null)
                       }}
-                      aria-label="O‘chirish"
-                      className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                )}
-              </div>
-              <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">
-                {c.grade}-«{c.letter}» sinf
-              </h2>
-              <div className="mt-3 flex flex-col gap-1.5 text-sm text-gray-500 dark:text-gray-400">
-                <span className="flex items-center gap-2">
-                  <GraduationCap size={14} className="text-primary-500" />
-                  <span>
-                    Rahbar: <strong className="font-medium text-gray-800 dark:text-gray-200">{c.teacherName || teacherName(c.teacherId) || 'Belgilanmagan'}</strong>
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <UserCheck size={14} className="text-indigo-500" />
-                  <span>
-                    Tyutor: <strong className="font-medium text-gray-800 dark:text-gray-200">{c.tutorName || teacherName(c.tutorId) || 'Belgilanmagan'}</strong>
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <Users size={14} className="text-gray-400" /> {studentCount(c.id)} o‘quvchi
-                </span>
-              </div>
-            </Card>
-          ))}
-        </div>
+                    />
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
       )}
 
       {/* Add / edit */}
       <Modal
         open={form !== null}
-        title={form?.id ? 'Sinf ma’lumotlarini tahrirlash' : 'Yangi sinf ochish'}
-        subtitle="Sinf raqami, harfi va sinf rahbarini biriktiring"
+        title={form?.id ? 'Sinfni tahrirlash' : 'Sinf qo‘shish'}
         onClose={() => setForm(null)}
         size="lg"
       >
@@ -193,7 +177,7 @@ export default function ClassesPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Harf (A, B, V...)">
+              <Field label="Harfi">
                 <Input
                   value={form.letter}
                   onChange={(e) => setForm({ ...form, letter: e.target.value })}
@@ -203,7 +187,7 @@ export default function ClassesPage() {
                 />
               </Field>
             </div>
-            <Field label="Sinf rahbari (o‘qituvchi)">
+            <Field label="Sinf rahbari">
               <Select value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })}>
                 <option value="">Rahbar belgilanmagan</option>
                 {data.teachers.map((t) => (
@@ -223,13 +207,13 @@ export default function ClassesPage() {
                 ))}
               </Select>
             </Field>
-            {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+            {actionError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{actionError}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" type="button" onClick={() => setForm(null)}>
                 Bekor qilish
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Saqlanmoqda...' : 'Saqlash'}
+                {saving ? 'Saqlanmoqda…' : 'Saqlash'}
               </Button>
             </div>
           </form>
@@ -246,16 +230,16 @@ export default function ClassesPage() {
         </p>
         {removing && studentCount(removing.id) > 0 && (
           <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-600 dark:text-amber-300">
-            Bu sinfda {studentCount(removing.id)} o‘quvchi bor — avval ularni boshqa sinfga o‘tkazish kerak.
+            Bu sinfda {studentCount(removing.id)} o‘quvchi bor. Avval ularni boshqa sinfga o‘tkazish kerak.
           </p>
         )}
-        {actionError && <p className="mt-3 text-sm text-red-500">{actionError}</p>}
+        {actionError && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-300">{actionError}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setRemoving(null)}>
             Bekor qilish
           </Button>
           <Button variant="danger" onClick={remove} disabled={saving || (removing !== null && studentCount(removing.id) > 0)}>
-            {saving ? 'O‘chirilmoqda...' : 'O‘chirish'}
+            {saving ? 'O‘chirilmoqda…' : 'O‘chirish'}
           </Button>
         </div>
       </Modal>

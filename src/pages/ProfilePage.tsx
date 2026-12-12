@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Camera, CheckCircle2, KeyRound, Trash2, UserRound } from 'lucide-react'
+import { Camera, Check, Trash2 } from 'lucide-react'
 import * as api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import Chip from '../components/Chip'
 import PageHeader from '../components/PageHeader'
 import PhotoViewer from '../components/PhotoViewer'
 import { Field, Input } from '../components/Field'
@@ -111,30 +110,27 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="animate-rise mx-auto max-w-2xl">
-      <PageHeader title="Profil" subtitle="Shaxsiy ma’lumotlar, rasm va parolni boshqarish" />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Profil" />
 
-      <form onSubmit={submit} className="stagger flex flex-col gap-6">
-        {/* Identity */}
-        <Card className="p-6">
-          <div className="flex flex-col items-center gap-5 sm:flex-row">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => (photo ? setViewer(true) : fileRef.current?.click())}
-                aria-label={photo ? 'Rasmni kattaroq ko‘rish' : 'Rasm yuklash'}
-                className={photo ? 'block cursor-zoom-in rounded-full' : 'block cursor-pointer rounded-full'}
-              >
-                <Avatar name={name || user.name} photo={photo} size="xl" />
-              </button>
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                aria-label="Rasm yuklash"
-                className="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-b from-primary-500 to-primary-600 text-white shadow-lg shadow-primary-500/40 ring-2 ring-white transition-transform hover:scale-110 dark:ring-surface cursor-pointer"
-              >
-                <Camera size={15} />
-              </button>
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <Card className="divide-y divide-gray-200 dark:divide-edge">
+          <div className="flex items-center gap-5 p-5 sm:p-6">
+            <button
+              type="button"
+              onClick={() => (photo ? setViewer(true) : fileRef.current?.click())}
+              aria-label={photo ? 'Rasmni kattaroq ko‘rish' : 'Rasm yuklash'}
+              className={photo ? 'cursor-zoom-in rounded-full' : 'cursor-pointer rounded-full'}
+            >
+              <Avatar name={name || user.name} photo={photo} size="xl" />
+            </button>
+            <div className="min-w-0">
+              <h2 className="font-display text-xl font-semibold text-gray-900 dark:text-white">{user.name}</h2>
+              <p className="text-sm text-gray-600 dark:text-gray-300">{user.title}</p>
+              <p className="text-sm break-words text-gray-600 dark:text-gray-300">Login: {user.login}</p>
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => fileRef.current?.click()}>
+                <Camera size={15} aria-hidden /> {photo ? 'Rasmni almashtirish' : 'Rasm yuklash'}
+              </Button>
               <input
                 ref={fileRef}
                 type="file"
@@ -146,31 +142,16 @@ export default function ProfilePage() {
                 }}
               />
             </div>
-            <div className="text-center sm:text-left">
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-white">{user.name}</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{user.title}</p>
-              <div className="mt-2 flex justify-center gap-2 sm:justify-start">
-                <Chip tone="primary" dot>
-                  {user.login}
-                </Chip>
-              </div>
-            </div>
           </div>
-        </Card>
 
-        {/* Details */}
-        <Card className="p-6">
-          <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
-            <UserRound size={15} className="text-primary-500" /> Shaxsiy ma’lumotlar
-          </h3>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 p-5 sm:p-6">
             <Field label="Familiya va ism">
-              <Input value={name} onChange={(e) => setName(e.target.value)} required />
+              <Input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
             </Field>
             {isTeacher && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Telefon">
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" />
+                  <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" />
                 </Field>
                 <Field label="Email">
                   <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="siz@maktab.uz" />
@@ -178,46 +159,46 @@ export default function ProfilePage() {
               </div>
             )}
           </div>
-        </Card>
 
-        {/* Password */}
-        <Card className="p-6">
-          <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
-            <KeyRound size={15} className="text-primary-500" /> Parolni almashtirish
-          </h3>
-          <p className="mb-4 text-xs text-gray-400">O‘zgartirmoqchi bo‘lmasangiz bo‘sh qoldiring</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Yangi parol">
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••"
-                autoComplete="new-password"
-              />
-            </Field>
-            <Field label="Yangi parolni tasdiqlang">
-              <Input
-                type="password"
-                value={password2}
-                onChange={(e) => setPassword2(e.target.value)}
-                placeholder="••••••"
-                autoComplete="new-password"
-              />
-            </Field>
+          <div className="p-5 sm:p-6">
+            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-white">Parolni almashtirish</h2>
+            <p className="mt-0.5 mb-4 text-sm text-gray-600 dark:text-gray-300">
+              Bo‘sh qoldirsangiz, hozirgi parol o‘zgarmaydi.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Yangi parol">
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </Field>
+              <Field label="Yangi parol yana bir marta">
+                <Input
+                  type="password"
+                  value={password2}
+                  onChange={(e) => setPassword2(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </Field>
+            </div>
           </div>
         </Card>
 
-        {error && <p className="rounded-lg bg-red-500/10 px-4 py-2.5 text-sm text-red-600 dark:text-red-400">{error}</p>}
-        {saved && (
-          <p className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-600 dark:text-emerald-300">
-            <CheckCircle2 size={16} /> Profil muvaffaqiyatli saqlandi
-          </p>
-        )}
-
-        <div className="flex justify-end">
-          <Button type="submit" size="lg" disabled={saving}>
-            {saving ? 'Saqlanmoqda...' : 'O‘zgarishlarni saqlash'}
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          {error && (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+              {error}
+            </p>
+          )}
+          {saved && (
+            <p role="status" className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
+              <Check size={16} aria-hidden /> Profil saqlandi
+            </p>
+          )}
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Saqlanmoqda…' : 'Saqlash'}
           </Button>
         </div>
       </form>
@@ -239,7 +220,7 @@ export default function ProfilePage() {
               <Camera size={15} /> Almashtirish
             </Button>
             <Button variant="danger" onClick={removePhoto} disabled={removing}>
-              <Trash2 size={15} /> {removing ? 'O‘chirilmoqda...' : 'O‘chirish'}
+              <Trash2 size={15} /> {removing ? 'O‘chirilmoqda…' : 'O‘chirish'}
             </Button>
           </>
         }

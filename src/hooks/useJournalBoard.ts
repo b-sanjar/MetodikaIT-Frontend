@@ -78,3 +78,18 @@ export function useJournalBoard(classId: string | undefined, quarter: number, sc
     },
   }
 }
+
+const CLASS_KEY = 'mit:journal_active_class'
+
+/** The class the journal opens on; the home page sets it when a class is picked there. */
+export function rememberJournalClass(id: string) {
+  try {
+    localStorage.setItem(CLASS_KEY, id)
+  } catch {
+    // private mode: the journal opens on the first class
+  }
+}
+
+export function rememberedJournalClass(): string {
+  return localStorage.getItem(CLASS_KEY) || ''
+}

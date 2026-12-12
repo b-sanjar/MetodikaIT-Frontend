@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, BookOpen } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
-import Card from '../components/Card'
 import PageHeader from '../components/PageHeader'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 
@@ -14,51 +12,42 @@ export default function GradesPage() {
   if (!grades?.length) return <EmptyState title="Darslar topilmadi" />
 
   return (
-    <div className="animate-rise">
-      <PageHeader
-        title="Darslar"
-        subtitle="1-sinfdan 11-sinfgacha barcha maktab fanlari — choraklar bo‘yicha tayyor dars ishlanmalari"
-      />
-      <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <>
+      <PageHeader title="Darslar" subtitle="Sinfni tanlang: choraklar bo‘yicha mavzular va tayyor ishlanmalar ochiladi" />
+      <ul className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-edge dark:bg-surface">
         {grades.map((g) => {
           const percent = g.lessonCount ? Math.round((g.readyCount / g.lessonCount) * 100) : 0
           return (
-            <Link key={g.grade} to={`/lessons/${g.grade}`}>
-              <Card hover className="group relative h-full overflow-hidden p-5">
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-linear-to-br from-primary-500/20 to-fuchsia-500/15 blur-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                />
-                <div className="flex items-start justify-between">
-                  <span className="font-display flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-primary-500 to-violet-600 text-lg font-bold text-white shadow-lg shadow-primary-500/30 ring-1 ring-white/25 ring-inset transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
-                    {g.grade}
-                  </span>
-                  <ArrowUpRight
-                    size={18}
-                    className="text-gray-300 transition-colors group-hover:text-primary-500 dark:text-gray-600"
-                  />
-                </div>
-                <h2 className="mt-4 text-base font-semibold text-gray-900 dark:text-white">{g.grade}-sinf</h2>
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
-                  <BookOpen size={14} /> {g.lessonCount} dars · 4 chorak
-                </p>
-                <div className="mt-4">
-                  <div className="mb-1.5 flex justify-between text-[11px] text-gray-400">
-                    <span>Tayyor ishlanmalar</span>
-                    <span>{percent}%</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-surface-2">
-                    <div
-                      className="h-full rounded-full bg-linear-to-r from-primary-500 to-violet-500 transition-all"
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                </div>
-              </Card>
-            </Link>
+            <li key={g.grade} className="border-b border-gray-200 last:border-b-0 dark:border-edge">
+              <Link
+                to={`/lessons/${g.grade}`}
+                className="grid grid-cols-[5.5rem_1fr] items-center gap-x-4 px-4 py-3.5 transition-colors hover:bg-primary-50 sm:grid-cols-[7rem_9rem_1fr_9rem] sm:px-6 dark:hover:bg-surface-2"
+              >
+                <span className="font-display text-xl font-semibold text-gray-900 dark:text-white">{g.grade}-sinf</span>
+                <span className="text-sm text-gray-600 dark:text-gray-300">
+                  {g.lessonCount ? `${g.lessonCount} ta dars` : 'Hali dars yo‘q'}
+                </span>
+                {g.lessonCount > 0 && (
+                  <>
+                    <span
+                      aria-hidden
+                      className="col-span-2 mt-2.5 h-1.5 overflow-hidden rounded-sm bg-gray-200 sm:col-span-1 sm:mt-0 dark:bg-surface-4"
+                    >
+                      <span
+                        className="block h-full bg-emerald-600 dark:bg-emerald-400"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </span>
+                    <span className="col-span-2 mt-1 text-[13px] text-gray-500 sm:col-span-1 sm:mt-0 sm:text-right dark:text-gray-400">
+                      {percent === 100 ? 'Hammasi tayyor' : `${g.readyCount} tasi tayyor`}
+                    </span>
+                  </>
+                )}
+              </Link>
+            </li>
           )
         })}
-      </div>
-    </div>
+      </ul>
+    </>
   )
 }

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CircleAlert, Eye, EyeOff, LoaderCircle, LogIn, Sparkles } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Button from '../components/Button'
-import Card from '../components/Card'
-import { Field, Input } from '../components/Field'
+import { currentSchoolYear, schoolYearLabel } from '../utils/schoolYear'
+
+const LINE =
+  'ruled h-11 w-full min-w-0 border-gray-400 text-lg text-primary-700 focus:border-primary-600 focus:outline-none dark:border-gray-500 dark:text-primary-200 dark:focus:border-chalk'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -20,37 +22,47 @@ export default function LoginPage() {
     setLoading(true)
     setError(null)
     try {
-      await login(loginName, password)
+      await login(loginName.trim(), password)
       navigate('/')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Xatolik yuz berdi')
+      setError(err instanceof Error ? err.message : 'Tizimga kirib bo‘lmadi. Qayta urinib ko‘ring.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Card className="border-white/60 bg-white/80 p-8 shadow-2xl shadow-primary-500/10 backdrop-blur-xl sm:p-10 dark:border-white/10 dark:bg-surface/80 dark:shadow-black/40">
-      <form onSubmit={submit} className="flex flex-col gap-5">
-        <Field label="Login">
-          <Input
+    <div className="rounded-lg border-4 border-double border-cover-edge bg-white px-6 py-7 text-gray-900 sm:px-9 sm:py-9 dark:bg-surface dark:text-gray-100">
+      <h1 className="text-center font-display text-3xl font-semibold">Elektron jurnal</h1>
+      <p className="mt-1 text-center text-sm text-gray-500 dark:text-gray-400">
+        {schoolYearLabel(currentSchoolYear())} o‘quv yili
+      </p>
+
+      <form onSubmit={submit} className="mt-7 flex flex-col gap-5">
+        <label className="flex items-end gap-3">
+          <span className="w-14 shrink-0 pb-2 text-sm font-medium">Login</span>
+          <input
             value={loginName}
             onChange={(e) => setLoginName(e.target.value)}
-            placeholder="Login"
-            className="h-12 text-base"
+            className={LINE}
             autoFocus
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
           />
-        </Field>
-        <Field label="Parol">
-          <div className="relative">
-            <Input
+        </label>
+        <div className="flex items-end gap-3">
+          <label htmlFor="login-password" className="w-14 shrink-0 pb-2 text-sm font-medium">
+            Parol
+          </label>
+          <div className="relative min-w-0 flex-1">
+            <input
+              id="login-password"
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••"
-              className="h-12 pr-11 text-base"
+              className={`${LINE} pr-11`}
               autoComplete="current-password"
               required
             />
@@ -59,39 +71,33 @@ export default function LoginPage() {
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
               title={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-2 text-gray-400 transition-colors hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer"
+              className="absolute right-0 bottom-0.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:text-gray-900 dark:hover:text-gray-100"
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-        </Field>
+        </div>
 
         {error && (
-          <p className="flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
-            <CircleAlert size={16} /> {error}
+          <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+            {error}
           </p>
         )}
 
-        <Button type="submit" size="lg" disabled={loading} className="mt-1">
-          {loading ? <LoaderCircle size={18} className="animate-spin" /> : <LogIn size={18} />}
-          Kirish
+        <Button type="submit" size="lg" disabled={loading} className="mt-2 w-full">
+          {loading ? 'Tekshirilmoqda…' : 'Kirish'}
         </Button>
       </form>
 
-      <div className="relative my-4 flex items-center justify-center">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-200 dark:border-edge" />
-        </div>
-        <span className="relative bg-white px-2 text-xs text-gray-400 dark:bg-surface">yoki</span>
-      </div>
-
-      <Link
-        to="/parents"
-        className="flex items-center justify-center gap-2 rounded-xl border border-primary-500/30 bg-primary-500/5 px-4 py-2.5 text-center text-xs font-semibold text-primary-600 transition-all hover:bg-primary-500/10 dark:border-primary-400/20 dark:bg-primary-400/10 dark:text-primary-400"
-      >
-        <Sparkles size={15} />
-        Ota-onalar portali (Farzand PIN-kodi orqali)
-      </Link>
-    </Card>
+      <p className="mt-6 border-t border-gray-200 pt-5 text-center text-sm text-gray-500 dark:border-edge dark:text-gray-400">
+        Ota-onamisiz?{' '}
+        <Link
+          to="/parents"
+          className="font-medium text-primary-600 underline underline-offset-3 hover:text-primary-700 dark:text-primary-300"
+        >
+          Farzand kodi bilan kiring
+        </Link>
+      </p>
+    </div>
   )
 }

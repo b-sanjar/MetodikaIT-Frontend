@@ -10,9 +10,7 @@ import {
   Landmark,
   Languages,
   Layers,
-  Pencil,
   Plus,
-  Trash2,
   type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -21,11 +19,12 @@ import * as api from '../services/api'
 import type { Subject } from '../types'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import Chip from '../components/Chip'
 import { Field, Input, Select, Textarea } from '../components/Field'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import RowActions from '../components/RowActions'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
+import { cn } from '../utils/cn'
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Code,
@@ -40,17 +39,17 @@ const ICON_MAP: Record<string, LucideIcon> = {
   GraduationCap,
 }
 
-const COLOR_CLASSES: Record<string, { bg: string; text: string; ring: string }> = {
-  indigo: { bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', ring: 'ring-indigo-500/30' },
-  emerald: { bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', ring: 'ring-emerald-500/30' },
-  sky: { bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', ring: 'ring-sky-500/30' },
-  amber: { bg: 'bg-amber-500/10 dark:bg-amber-500/20', text: 'text-amber-600 dark:text-amber-400', ring: 'ring-amber-500/30' },
-  blue: { bg: 'bg-blue-500/10 dark:bg-blue-500/20', text: 'text-blue-600 dark:text-blue-400', ring: 'ring-blue-500/30' },
-  rose: { bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', ring: 'ring-rose-500/30' },
-  teal: { bg: 'bg-teal-500/10 dark:bg-teal-500/20', text: 'text-teal-600 dark:text-teal-400', ring: 'ring-teal-500/30' },
-  orange: { bg: 'bg-orange-500/10 dark:bg-orange-500/20', text: 'text-orange-600 dark:text-orange-400', ring: 'ring-orange-500/30' },
-  purple: { bg: 'bg-purple-500/10 dark:bg-purple-500/20', text: 'text-purple-600 dark:text-purple-400', ring: 'ring-purple-500/30' },
-  violet: { bg: 'bg-violet-500/10 dark:bg-violet-500/20', text: 'text-violet-600 dark:text-violet-400', ring: 'ring-violet-500/30' },
+const COLOR_CLASSES: Record<string, string> = {
+  indigo: 'text-primary-600 dark:text-primary-300',
+  emerald: 'text-emerald-700 dark:text-emerald-300',
+  sky: 'text-sky-700 dark:text-sky-300',
+  amber: 'text-amber-700 dark:text-amber-300',
+  blue: 'text-blue-700 dark:text-blue-300',
+  rose: 'text-rose-700 dark:text-rose-300',
+  teal: 'text-teal-700 dark:text-teal-300',
+  orange: 'text-orange-700 dark:text-orange-300',
+  purple: 'text-purple-700 dark:text-purple-300',
+  violet: 'text-violet-700 dark:text-violet-300',
 }
 
 interface FormState {
@@ -137,10 +136,10 @@ export default function SubjectsPage() {
   if (error) return <ErrorState message={error} onRetry={reload} />
 
   return (
-    <div className="animate-rise">
+    <div>
       <PageHeader
         title="Fanlar"
-        subtitle="Maktabda o‘qitiladigan barcha fanlar, ularning o‘qituvchilari va dars bazasi"
+        subtitle="Maktabda o‘qitiladigan fanlar"
         actions={
           isAdmin && (
             <Button onClick={openAdd}>
@@ -153,85 +152,58 @@ export default function SubjectsPage() {
       {!subjects?.length ? (
         <EmptyState
           title="Hozircha fanlar mavjud emas"
-          hint="Administrator sifatida «+ Fan qo‘shish» tugmasi orqali yangi fan kiriting."
+          hint="«Fan qo‘shish» tugmasi bilan birinchi fanni kiriting."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {subjects.map((sub) => {
-            const IconComp = ICON_MAP[sub.icon] || BookOpen
-            const colorStyle = COLOR_CLASSES[sub.color] || COLOR_CLASSES.indigo
-
-            return (
-              <Card key={sub.id} className="group relative flex flex-col justify-between overflow-hidden p-5 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
-                <div>
-                  <div className="flex items-start justify-between">
-                    <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl ring-1 ring-inset shadow-md transition-transform duration-300 group-hover:scale-110 ${colorStyle.bg} ${colorStyle.text} ${colorStyle.ring}`}
-                    >
-                      <IconComp size={24} />
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {sub.code && (
-                        <Chip tone="gray" className="font-mono text-[10px] uppercase font-bold">
-                          {sub.code}
-                        </Chip>
-                      )}
-                      {isAdmin && (
-                        <div className="flex gap-0.5 opacity-80 group-hover:opacity-100 transition-opacity">
-                          <button
-                            onClick={() => openEdit(sub)}
-                            aria-label="Tahrirlash"
-                            className="rounded-lg p-1.5 text-gray-400 hover:bg-primary-500/10 hover:text-primary-600 dark:hover:text-primary-400 cursor-pointer transition-colors"
-                          >
-                            <Pencil size={14} />
-                          </button>
-                          <button
-                            onClick={() => { setRemoving(sub); setActionError(null) }}
-                            aria-label="O‘chirish"
-                            className="rounded-lg p-1.5 text-gray-400 hover:bg-red-500/10 hover:text-red-500 cursor-pointer transition-colors"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
+        <Card className="overflow-hidden">
+          <ul>
+            {subjects.map((sub) => {
+              const Icon = ICON_MAP[sub.icon] || BookOpen
+              return (
+                <li key={sub.id} className="flex items-center gap-3.5 py-3 pr-2 pl-4 sm:gap-5 sm:pr-3 sm:pl-5 border-b border-gray-200 last:border-0 dark:border-edge">
+                  <Icon size={24} aria-hidden className={cn('shrink-0', COLOR_CLASSES[sub.color] ?? COLOR_CLASSES.indigo)} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-base font-medium text-gray-900 dark:text-white">{sub.name}</h2>
+                    {sub.description && (
+                      <p className="line-clamp-2 text-sm text-gray-600 dark:text-gray-300">{sub.description}</p>
+                    )}
+                    <p className="mt-0.5 text-sm text-gray-500 sm:hidden dark:text-gray-400">
+                      {sub.teacherCount ?? 0} o‘qituvchi, {sub.lessonCount ?? 0} dars
+                    </p>
                   </div>
-
-                  <h2 className="mt-4 text-base font-bold text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                    {sub.name}
-                  </h2>
-                  <p className="mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">
-                    {sub.description || 'Fan bo‘yicha metodik darslar va o‘qituvchilar tizimi.'}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-gray-100 dark:border-surface-2/60 pt-3 text-xs text-gray-500 dark:text-gray-400">
-                  <span className="flex items-center gap-1.5">
-                    <GraduationCap size={14} className="text-primary-500" />
-                    <strong>{sub.teacherCount ?? 0}</strong> o‘qituvchi
+                  <span className="hidden w-24 text-right text-sm text-gray-600 tabular-nums sm:block dark:text-gray-300">
+                    {sub.teacherCount ?? 0} o‘qituvchi
                   </span>
-                  <span className="flex items-center gap-1.5">
-                    <BookOpen size={14} className="text-violet-500" />
-                    <strong>{sub.lessonCount ?? 0}</strong> dars
+                  <span className="hidden w-16 text-right text-sm text-gray-600 tabular-nums sm:block dark:text-gray-300">
+                    {sub.lessonCount ?? 0} dars
                   </span>
-                </div>
-              </Card>
-            )
-          })}
-        </div>
+                  {isAdmin && (
+                    <RowActions
+                      name={sub.name}
+                      onEdit={() => openEdit(sub)}
+                      onDelete={() => {
+                        setRemoving(sub)
+                        setActionError(null)
+                      }}
+                    />
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
       )}
 
       {/* Add / Edit Subject Modal */}
       {form && (
         <Modal
           open={form !== null}
-          title={form.id ? 'Fan ma’lumotlarini tahrirlash' : 'Yangi fan kiritish'}
-          subtitle="Maktab fani nomi, kodi, rangi va belgilanuvchi ikonkasini tanlang"
+          title={form.id ? 'Fanni tahrirlash' : 'Fan qo‘shish'}
           onClose={() => setForm(null)}
           size="lg"
         >
           <form onSubmit={handleSave} className="flex flex-col gap-4">
-            <Field label="Fan nomi *">
+            <Field label="Fan nomi">
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -261,60 +233,59 @@ export default function SubjectsPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Rang uslubi">
+              <Field label="Rangi">
                 <Select
                   value={form.color}
                   onChange={(e) => setForm({ ...form, color: e.target.value })}
                 >
-                  <option value="indigo">Indigo (To‘q moviy)</option>
-                  <option value="emerald">Emerald (Yashil)</option>
-                  <option value="sky">Sky (Havorang)</option>
-                  <option value="amber">Amber (Sariq)</option>
-                  <option value="blue">Blue (Ko‘k)</option>
-                  <option value="rose">Rose (Qizil)</option>
-                  <option value="teal">Teal (Moviy-yashil)</option>
-                  <option value="orange">Orange (To‘q sariq)</option>
-                  <option value="purple">Purple (Binafsha)</option>
-                  <option value="violet">Violet (Siyohrang)</option>
+                  <option value="indigo">To‘q ko‘k</option>
+                  <option value="emerald">Yashil</option>
+                  <option value="sky">Havorang</option>
+                  <option value="amber">Sariq</option>
+                  <option value="blue">Ko‘k</option>
+                  <option value="rose">Qizil</option>
+                  <option value="teal">Moviy-yashil</option>
+                  <option value="orange">To‘q sariq</option>
+                  <option value="purple">Binafsha</option>
+                  <option value="violet">Siyohrang</option>
                 </Select>
               </Field>
 
-              <Field label="Belgisi (Icon)">
+              <Field label="Belgisi">
                 <Select
                   value={form.icon}
                   onChange={(e) => setForm({ ...form, icon: e.target.value })}
                 >
-                  <option value="BookOpen">Kitob (BookOpen)</option>
-                  <option value="Code">Dasturlash (Code)</option>
-                  <option value="Calculator">Kalkulyator (Calculator)</option>
-                  <option value="Atom">Atom / Fizika (Atom)</option>
-                  <option value="Languages">Tillar (Languages)</option>
-                  <option value="FlaskConical">Kimyo (FlaskConical)</option>
-                  <option value="Dna">Biologiya (Dna)</option>
-                  <option value="Landmark">Tarix (Landmark)</option>
-                  <option value="Layers">Qatlamlar (Layers)</option>
-                  <option value="GraduationCap">Ta’lim (GraduationCap)</option>
+                  <option value="BookOpen">Kitob</option>
+                  <option value="Code">Dasturlash</option>
+                  <option value="Calculator">Kalkulyator</option>
+                  <option value="Atom">Atom</option>
+                  <option value="Languages">Tillar</option>
+                  <option value="FlaskConical">Kolba</option>
+                  <option value="Dna">DNK</option>
+                  <option value="Landmark">Tarixiy bino</option>
+                  <option value="Layers">Qatlamlar</option>
+                  <option value="GraduationCap">Bitiruvchi qalpog‘i</option>
                 </Select>
               </Field>
             </div>
 
-            <Field label="Qisqacha tavsifi">
+            <Field label="Qisqa tavsifi">
               <Textarea
                 rows={2}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="Fanning asosiy yo‘nalishi va maqsadi..."
               />
             </Field>
 
-            {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+            {actionError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{actionError}</p>}
 
             <div className="mt-2 flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setForm(null)}>
                 Bekor qilish
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Saqlanmoqda...' : 'Saqlash'}
+                {saving ? 'Saqlanmoqda…' : 'Saqlash'}
               </Button>
             </div>
           </form>
@@ -333,13 +304,13 @@ export default function SubjectsPage() {
                 Diqqat: Ushbu fanga {removing.teacherCount} nafar o‘qituvchi biriktirilgan. Fanni o‘chirish uchun avval ularni boshqa fanga o‘tkazishingiz kerak.
               </p>
             ) : null}
-            {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+            {actionError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{actionError}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setRemoving(null)}>
                 Bekor qilish
               </Button>
               <Button variant="danger" onClick={handleDelete} disabled={saving}>
-                {saving ? 'O‘chirilmoqda...' : 'O‘chirish'}
+                {saving ? 'O‘chirilmoqda…' : 'O‘chirish'}
               </Button>
             </div>
           </div>

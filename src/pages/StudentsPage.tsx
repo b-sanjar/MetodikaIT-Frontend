@@ -1,35 +1,35 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Check, Copy, Crown, Link2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Check, Link2, Pencil, Plus, Search } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import Chip from '../components/Chip'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import StudentEditModal from '../components/StudentEditModal'
 import StudentProfileModal from '../components/StudentProfileModal'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
-import { cn } from '../utils/cn'
 import type { Student } from '../types'
 
 interface FormState {
-  id?: string
   name: string
   classId: string
 }
+
+const COPY_BUTTON =
+  'inline-flex h-9 cursor-pointer items-center rounded-lg px-2 align-middle text-gray-600 tabular-nums transition-colors hover:bg-primary-100 hover:text-primary-700 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'
 
 export default function StudentsPage() {
   const { isAdmin, user } = useAuth()
   const [query, setQuery] = useState('')
   const [classFilter, setClassFilter] = useState('all')
   const [form, setForm] = useState<FormState | null>(null)
-  const [removing, setRemoving] = useState<Student | null>(null)
+  const [editing, setEditing] = useState<Student | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
-  const [copiedPinId, setCopiedPinId] = useState<string | null>(null)
-  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -65,6 +65,14 @@ export default function StudentsPage() {
   )
   const canAddStudent = manageableClasses.length > 0
 
+  const copy = (key: string, text: string) => {
+    navigator.clipboard.writeText(text)
+    setCopied(key)
+    setTimeout(() => setCopied(null), 2000)
+  }
+
+  const isLeader = (s: Student) => data.classes.some((c) => c.id === s.classId && c.leaderId === s.id)
+
   const className = (id: string) => {
     const c = data.classes.find((k) => k.id === id)
     return c ? `${c.grade}-«${c.letter}»` : '—'
@@ -81,12 +89,10 @@ export default function StudentsPage() {
     setSaving(true)
     setActionError(null)
     try {
-      const saved = await api.saveStudent({ id: form.id, name: form.name.trim(), classId: form.classId })
+      const saved = await api.saveStudent({ name: form.name.trim(), classId: form.classId })
       setData((prev) => ({
         ...prev,
-        students: form.id
-          ? prev.students.map((s) => (s.id === saved.id ? saved : s))
-          : [...prev.students, saved],
+        students: [...prev.students, saved],
       }))
       setForm(null)
     } catch (err) {
@@ -96,26 +102,11 @@ export default function StudentsPage() {
     }
   }
 
-  const remove = async () => {
-    if (!removing) return
-    setSaving(true)
-    setActionError(null)
-    try {
-      await api.deleteStudent(removing.id)
-      setData((prev) => ({ ...prev, students: prev.students.filter((s) => s.id !== removing.id) }))
-      setRemoving(null)
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'O‘chirishda xatolik')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
-    <div className="animate-rise">
+    <div>
       <PageHeader
         title="O‘quvchilar"
-        subtitle={`Jami ${data.students.length} o‘quvchi ro‘yxatda`}
+        subtitle={`${data.students.length} o‘quvchi`}
         actions={
           canAddStudent && (
             <Button
@@ -136,11 +127,12 @@ export default function StudentsPage() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ism bo‘yicha qidirish..."
+            aria-label="O‘quvchini qidirish"
+            placeholder="Ism bo‘yicha qidirish"
             className="pl-9"
           />
         </div>
-        <Select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="sm:w-48">
+        <Select aria-label="Sinf" value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="sm:w-52!">
           <option value="all">Barcha sinflar</option>
           {user?.role === 'teacher' && manageableClasses.length > 0 ? (
             <>
@@ -172,17 +164,21 @@ export default function StudentsPage() {
       </div>
 
       {!filtered.length ? (
-        <EmptyState title="O‘quvchi topilmadi" hint="Qidiruv so‘zini yoki sinf filtrini o‘zgartirib ko‘ring" />
+        <EmptyState title="O‘quvchi topilmadi" hint="Ismni yoki sinfni o‘zgartirib ko‘ring" />
       ) : (
-        <Card className="overflow-x-auto">
-          <table className="w-full min-w-120 text-sm">
+        <Card className="overflow-hidden">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="border-b border-gray-100 text-left dark:border-edge">
-                <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">O‘quvchi</th>
-                <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Sinf</th>
-                <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Ota-ona PIN</th>
-                <th className="px-4 py-3 text-right font-medium text-gray-500 dark:text-gray-400">Ball</th>
-                {canAddStudent && <th className="w-24 px-4 py-3" />}
+              <tr className="border-b border-gray-300 text-left text-[13px] text-gray-600 dark:border-edge dark:text-gray-300">
+                <th className="py-2.5 pr-2 pl-4 font-medium sm:pl-5">O‘quvchi</th>
+                <th className="hidden px-2 py-2.5 font-medium sm:table-cell">Sinf</th>
+                <th className="hidden px-2 py-2.5 font-medium sm:table-cell">Ota-ona kodi</th>
+                <th className="px-2 py-2.5 text-right font-medium">Ball</th>
+                {canAddStudent && (
+                  <th className="w-14">
+                    <span className="sr-only">Tahrirlash</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -190,115 +186,66 @@ export default function StudentsPage() {
                 <tr
                   key={s.id}
                   onClick={() => setViewingId(s.id)}
-                  className="cursor-pointer border-b border-gray-50 transition-colors last:border-0 hover:bg-primary-500/5 dark:border-edge/50 dark:hover:bg-white/3"
+                  className="cursor-pointer transition-colors hover:bg-primary-50 dark:hover:bg-surface-2 border-b border-gray-200 last:border-0 dark:border-edge"
                 >
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
+                  <td className="py-2 pr-2 pl-4 sm:pl-5">
+                    <div className="flex items-center gap-3">
                       <Avatar name={s.name} size="sm" />
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-medium whitespace-nowrap text-gray-900 dark:text-gray-100">{s.name}</span>
-                        {data.classes.some((k) => k.id === s.classId && k.leaderId === s.id) && (
-                          <span
-                            className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300"
-                            title="Sinf sardori"
-                          >
-                            <Crown size={10} className="fill-amber-500 text-amber-500" />
-                            Sardor
-                          </span>
-                        )}
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          className="cursor-pointer text-left font-medium text-gray-900 dark:text-white"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setViewingId(s.id)
+                          }}
+                        >
+                          {s.name}
+                        </button>
+                        <p className="text-[13px] text-gray-600 dark:text-gray-300">
+                          <span className="sm:hidden">{className(s.classId)} sinf</span>
+                          {isLeader(s) && <span className="text-amber-600 max-sm:ml-2 dark:text-chalk">sinf sardori</span>}
+                        </p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <Chip tone="primary">{className(s.classId)} sinf</Chip>
+                  <td className="hidden px-2 py-2 whitespace-nowrap text-gray-700 sm:table-cell dark:text-gray-200">
+                    {className(s.classId)}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          navigator.clipboard.writeText(s.code || s.id)
-                          setCopiedPinId(s.id)
-                          setTimeout(() => setCopiedPinId(null), 2000)
-                        }}
-                        title="Faqat PIN-kodni nusxalash"
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-mono font-semibold transition-all cursor-pointer shadow-xs',
-                          copiedPinId === s.id
-                            ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
-                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:border-primary-400 hover:bg-primary-50 hover:text-primary-600 dark:border-edge dark:bg-surface-2 dark:text-gray-200 dark:hover:border-primary-500/50 dark:hover:bg-white/5 dark:hover:text-primary-400',
-                        )}
-                      >
-                        {copiedPinId === s.id ? (
-                          <>
-                            <Check size={13} className="text-emerald-500" />
-                            <span>Kod nusxalandi!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={13} className="text-gray-400" />
-                            <span>{s.code || s.id}</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          const url = `${window.location.origin}/parents?code=${s.code || s.id}`
-                          navigator.clipboard.writeText(url)
-                          setCopiedLinkId(s.id)
-                          setTimeout(() => setCopiedLinkId(null), 2000)
-                        }}
-                        title="Ota-ona uchun to‘g‘ridan-to‘g‘ri havolani (link) nusxalash"
-                        aria-label="Havolani nusxalash"
-                        className={cn(
-                          'inline-flex items-center justify-center rounded-lg border p-1 text-xs transition-all cursor-pointer shadow-xs',
-                          copiedLinkId === s.id
-                            ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
-                            : 'border-gray-200 bg-gray-50 text-gray-400 hover:border-primary-400 hover:bg-primary-50 hover:text-primary-600 dark:border-edge dark:bg-surface-2 dark:text-gray-400 dark:hover:border-primary-500/50 dark:hover:bg-white/5 dark:hover:text-primary-400',
-                        )}
-                      >
-                        {copiedLinkId === s.id ? (
-                          <Check size={13} className="text-emerald-500" />
-                        ) : (
-                          <Link2 size={13} />
-                        )}
-                      </button>
-                    </div>
+                  <td className="hidden px-2 py-2 whitespace-nowrap sm:table-cell" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => copy(`${s.id}-code`, s.code || s.id)}
+                      title="Kodni nusxalash"
+                      className={COPY_BUTTON}
+                    >
+                      {copied === `${s.id}-code` ? 'Nusxalandi' : s.code || s.id}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copy(`${s.id}-link`, `${window.location.origin}/parents?code=${s.code || s.id}`)}
+                      aria-label={`${s.name}: ota-ona havolasini nusxalash`}
+                      title="Ota-ona havolasini nusxalash"
+                      className={COPY_BUTTON}
+                    >
+                      {copied === `${s.id}-link` ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
+                    </button>
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums dark:text-white">
+                  <td className="px-2 py-2 text-right font-display text-lg font-semibold text-gray-900 tabular-nums dark:text-white">
                     {s.points}
                   </td>
                   {canAddStudent && (
-                    <td className="px-4 py-3">
+                    <td className="py-2 pr-2 text-right" onClick={(e) => e.stopPropagation()}>
                       {canManageClass(s.classId) && (
-                        <div className="flex justify-end gap-1">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setForm({ id: s.id, name: s.name, classId: s.classId })
-                              setActionError(null)
-                            }}
-                            aria-label="Tahrirlash"
-                            className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-primary-500/10 hover:text-primary-500 cursor-pointer"
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setRemoving(s)
-                              setActionError(null)
-                            }}
-                            aria-label="O‘chirish"
-                            className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setEditing(s)}
+                          aria-label={`Tahrirlash: ${s.name}`}
+                          title="Tahrirlash yoki o‘chirish"
+                          className="cursor-pointer rounded-lg p-2.5 text-gray-400 transition-colors hover:bg-primary-100 hover:text-primary-700 dark:hover:bg-white/10 dark:hover:text-white"
+                        >
+                          <Pencil size={16} aria-hidden />
+                        </button>
                       )}
                     </td>
                   )}
@@ -323,14 +270,23 @@ export default function StudentsPage() {
         }}
       />
 
-      {/* Add / edit */}
-      <Modal
-        open={form !== null}
-        title={form?.id ? 'O‘quvchi ma’lumotlarini tahrirlash' : 'Yangi o‘quvchi qo‘shish'}
-        subtitle="O‘quvchining F.I.SH va biriktirilgan sinfini belgilang"
-        onClose={() => setForm(null)}
-        size="lg"
-      >
+      {editing && (
+        <StudentEditModal
+          student={editing}
+          classes={data.classes}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => {
+            setData((prev) => ({ ...prev, students: prev.students.map((s) => (s.id === saved.id ? saved : s)) }))
+            setEditing(null)
+          }}
+          onDeleted={(id) => {
+            setData((prev) => ({ ...prev, students: prev.students.filter((s) => s.id !== id) }))
+            setEditing(null)
+          }}
+        />
+      )}
+
+      <Modal open={form !== null} title="O‘quvchi qo‘shish" onClose={() => setForm(null)}>
         {form && (
           <form onSubmit={submit} className="flex flex-col gap-4">
             <Field label="Familiya va ism">
@@ -342,51 +298,28 @@ export default function StudentsPage() {
                 autoFocus
               />
             </Field>
-            <Field label="Sinf (yoki boshqa sinfga ko‘chirish)">
+            <Field label="Sinf">
               <Select value={form.classId} onChange={(e) => setForm({ ...form, classId: e.target.value })}>
-                {data.classes
-                  .slice()
-                  .sort((a, b) => a.grade - b.grade || a.letter.localeCompare(b.letter))
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.grade}-«{c.letter}» sinf {c.id === form.classId ? '(Hozirgi sinfi)' : ''}
-                    </option>
-                  ))}
+                {manageableClasses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.grade}-«{c.letter}» sinf
+                  </option>
+                ))}
               </Select>
             </Field>
-            {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+            {actionError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{actionError}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" type="button" onClick={() => setForm(null)}>
                 Bekor qilish
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Saqlanmoqda...' : 'Saqlash'}
+                {saving ? 'Saqlanmoqda…' : 'Saqlash'}
               </Button>
             </div>
           </form>
         )}
       </Modal>
 
-      {/* Delete confirm */}
-      <Modal open={removing !== null} title="O‘quvchini o‘chirish" onClose={() => setRemoving(null)}>
-        {removing && (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Haqiqatan ham <strong className="text-gray-900 dark:text-white">{removing.name}</strong>ni ro‘yxatdan
-              o‘chirmoqchimisiz? Uning to‘plagan ballari va yutuqlari ham o‘chiriladi.
-            </p>
-            {actionError && <p className="text-sm text-red-500">{actionError}</p>}
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setRemoving(null)}>
-                Bekor qilish
-              </Button>
-              <Button variant="danger" onClick={remove} disabled={saving}>
-                {saving ? 'O‘chirilmoqda...' : 'O‘chirish'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   )
 }

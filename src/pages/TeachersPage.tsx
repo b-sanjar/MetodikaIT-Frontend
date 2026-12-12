@@ -1,17 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { Mail, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useFetch } from '../hooks/useFetch'
 import * as api from '../services/api'
 import type { Teacher } from '../types'
-import { cn } from '../utils/cn'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import Chip from '../components/Chip'
-import { Field, Input } from '../components/Field'
+import { Field, Input, Select } from '../components/Field'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import RowActions from '../components/RowActions'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 
 interface FormState {
@@ -23,6 +22,15 @@ interface FormState {
   login: string
   password: string
   subjectIds: string[]
+}
+
+const CHOICE = 'h-9 cursor-pointer rounded-lg border px-3 text-sm transition-colors'
+const CHOICE_ON = `${CHOICE} border-primary-600 bg-primary-600 text-white dark:border-chalk dark:bg-chalk dark:text-ink`
+const CHOICE_OFF = `${CHOICE} border-gray-300 bg-white text-gray-700 hover:border-gray-500 dark:border-edge dark:bg-surface-2 dark:text-gray-200`
+
+function subjectIdsOf(t: Teacher): string[] {
+  if (t.subjectIds?.length) return t.subjectIds
+  return t.subjectId ? [t.subjectId] : []
 }
 
 export default function TeachersPage() {
@@ -45,14 +53,11 @@ export default function TeachersPage() {
   if (loading) return <Spinner />
   if (error || !data) return <ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} />
 
-  const getSubjectName = (t: Teacher) => {
-    if (t.subjectName) return t.subjectName
-    if (t.subjectId) {
-      const s = data.subjects.find((sub) => sub.id === t.subjectId)
-      if (s) return s.name
-    }
-    return 'Fan biriktirilmagan'
-  }
+  const subjectNames = (t: Teacher) =>
+    subjectIdsOf(t)
+      .map((id) => data.subjects.find((s) => s.id === id)?.name)
+      .filter(Boolean)
+      .join(', ') || 'Fan biriktirilmagan'
 
   const classLabel = (id: string) => {
     const c = data.classes.find((k) => k.id === id)
@@ -82,7 +87,7 @@ export default function TeachersPage() {
     if (!form) return
 
     if (!form.subjectIds.length) {
-      setActionError('Iltimos, kamida bitta o‘qitadigan fanni tanlang')
+      setActionError('Kamida bitta fanni tanlang')
       return
     }
 
@@ -124,18 +129,12 @@ export default function TeachersPage() {
     }
   }
 
-  const filteredTeachers = data.teachers.filter((t) => {
-    if (selectedSubject === 'all') return true
-    const teacherSids = Array.isArray(t.subjectIds) && t.subjectIds.length
-      ? t.subjectIds
-      : t.subjectId
-        ? [t.subjectId]
-        : []
-    return teacherSids.includes(selectedSubject)
-  })
+  const filteredTeachers = data.teachers.filter(
+    (t) => selectedSubject === 'all' || subjectIdsOf(t).includes(selectedSubject),
+  )
 
   return (
-    <div className="animate-rise">
+    <div>
       <PageHeader
         title="O‘qituvchilar"
         subtitle="Maktab fanlari o‘qituvchilari va ularning sinflari"
@@ -161,160 +160,87 @@ export default function TeachersPage() {
         }
       />
 
-      {/* Fanlar bo'yicha filter */}
       {data.subjects.length > 0 && (
-        <div className="mb-6 flex flex-wrap items-center gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setSelectedSubject('all')}
-            className={cn(
-              'rounded-xl px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer shadow-xs',
-              selectedSubject === 'all'
-                ? 'bg-primary-500 text-white shadow-primary-500/25'
-                : 'border border-gray-200 bg-white text-gray-600 hover:border-primary-400 dark:border-edge dark:bg-surface dark:text-gray-300'
-            )}
-          >
-            Barcha fanlar ({data.teachers.length})
-          </button>
-          {data.subjects.map((sub) => {
-            const count = data.teachers.filter((t) => {
-              const teacherSids = Array.isArray(t.subjectIds) && t.subjectIds.length
-                ? t.subjectIds
-                : t.subjectId
-                  ? [t.subjectId]
-                  : []
-              return teacherSids.includes(sub.id)
-            }).length
-
-            return (
-              <button
-                key={sub.id}
-                type="button"
-                onClick={() => setSelectedSubject(sub.id)}
-                className={cn(
-                  'rounded-xl px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer shadow-xs',
-                  selectedSubject === sub.id
-                    ? 'bg-primary-500 text-white shadow-primary-500/25'
-                    : 'border border-gray-200 bg-white text-gray-600 hover:border-primary-400 dark:border-edge dark:bg-surface dark:text-gray-300'
-                )}
-              >
-                {sub.name} ({count})
-              </button>
-            )
-          })}
-        </div>
+        <Select
+          aria-label="Fan bo‘yicha saralash"
+          value={selectedSubject}
+          onChange={(e) => setSelectedSubject(e.target.value)}
+          className="mb-5 sm:w-64!"
+        >
+          <option value="all">Barcha fanlar ({data.teachers.length})</option>
+          {data.subjects.map((sub) => (
+            <option key={sub.id} value={sub.id}>
+              {sub.name} ({data.teachers.filter((t) => subjectIdsOf(t).includes(sub.id)).length})
+            </option>
+          ))}
+        </Select>
       )}
 
       {!filteredTeachers.length ? (
         <EmptyState
-          title={selectedSubject === 'all' ? 'O‘qituvchilar ro‘yxati bo‘sh' : 'Bu fan bo‘yicha hozircha o‘qituvchilar mavjud emas'}
-          hint="Yangi o‘qituvchi qo‘shish uchun yuqoridagi «+ O‘qituvchi qo‘shish» tugmasidan foydalaning."
+          title={selectedSubject === 'all' ? 'Hali o‘qituvchi yo‘q' : 'Bu fanda hali o‘qituvchi yo‘q'}
+          hint="«O‘qituvchi qo‘shish» tugmasi bilan kiriting."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTeachers.map((t) => {
-            const subjectNamesList = (Array.isArray(t.subjectNames) && t.subjectNames.length > 0)
-              ? t.subjectNames
-              : (Array.isArray(t.subjectIds) && t.subjectIds.length > 0)
-                ? t.subjectIds.map((sid) => data.subjects.find((s) => s.id === sid)?.name).filter(Boolean) as string[]
-                : [getSubjectName(t)]
-
-            return (
-              <Card key={t.id} className="flex flex-col p-5">
-                <div className="flex items-start justify-between">
-                  <Avatar name={t.name} photo={t.photo} size="lg" />
-                  {isAdmin && (
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => {
-                          const currentSubjectIds = Array.isArray(t.subjectIds) && t.subjectIds.length
-                            ? t.subjectIds
-                            : t.subjectId
-                              ? [t.subjectId]
-                              : []
-                          setForm({ ...t, password: '', subjectIds: currentSubjectIds })
-                          setActionError(null)
-                        }}
-                        aria-label="Tahrirlash"
-                        className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-primary-500/10 hover:text-primary-500 cursor-pointer"
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        onClick={() => { setRemoving(t); setActionError(null) }}
-                        aria-label="O‘chirish"
-                        className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  )}
+        <Card className="overflow-hidden">
+          <ul>
+            {filteredTeachers.map((t) => (
+              <li key={t.id} className="flex items-start gap-3.5 py-4 pr-2 pl-4 sm:gap-5 sm:pr-3 sm:pl-5 border-b border-gray-200 last:border-0 dark:border-edge">
+                <Avatar name={t.name} photo={t.photo} size="md" />
+                <div className="grid min-w-0 flex-1 gap-x-6 gap-y-1.5 text-sm md:grid-cols-[1.3fr_1fr_1fr]">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-medium text-gray-900 dark:text-white">{t.name}</h2>
+                    <p className="text-gray-600 dark:text-gray-300">{subjectNames(t)}</p>
+                  </div>
+                  <div className="min-w-0 text-gray-600 dark:text-gray-300">
+                    {t.phone && <p>{t.phone}</p>}
+                    {t.email && <p className="break-words">{t.email}</p>}
+                    {isAdmin && (
+                      <p className="break-words">
+                        <span className="text-gray-500 dark:text-gray-400">Login</span> {t.login}
+                      </p>
+                    )}
+                  </div>
+                  <p className="text-gray-600 dark:text-gray-300">
+                    {t.classIds.length ? (
+                      <>
+                        <span className="text-gray-500 dark:text-gray-400">Sinflari</span>{' '}
+                        {t.classIds.map(classLabel).join(', ')}
+                      </>
+                    ) : (
+                      <span className="text-gray-500 dark:text-gray-400">Sinf biriktirilmagan</span>
+                    )}
+                  </p>
                 </div>
-                <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{t.name}</h2>
-
-                {/* Subject chips */}
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  {subjectNamesList.map((sName) => (
-                    <Chip key={sName} tone="primary" className="text-[11px] font-medium">
-                      {sName}
-                    </Chip>
-                  ))}
-                </div>
-
                 {isAdmin && (
-                  <Chip tone="gray" className="mt-2 self-start font-mono text-[10px]">
-                    @{t.login}
-                  </Chip>
+                  <RowActions
+                    name={t.name}
+                    onEdit={() => {
+                      setForm({ ...t, password: '', subjectIds: subjectIdsOf(t) })
+                      setActionError(null)
+                    }}
+                    onDelete={() => {
+                      setRemoving(t)
+                      setActionError(null)
+                    }}
+                  />
                 )}
-
-                <div className="mt-4 flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-                  {t.phone && (
-                    <span className="flex items-center gap-2">
-                      <Phone size={13} className="text-gray-400" />
-                      {t.phone}
-                    </span>
-                  )}
-                  {t.email && (
-                    <span className="flex items-center gap-2">
-                      <Mail size={13} className="text-gray-400" />
-                      {t.email}
-                    </span>
-                  )}
-                </div>
-
-                <div className="mt-4 border-t border-gray-100 pt-3 dark:border-surface-2">
-                  <span className="text-[11px] font-medium text-gray-400 uppercase tracking-wider">
-                    Biriktirilgan sinflar
-                  </span>
-                  {t.classIds.length ? (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {t.classIds.map((cid) => (
-                        <Chip key={cid} tone="primary">
-                          {classLabel(cid)}
-                        </Chip>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-1 text-xs text-gray-400">Sinflar biriktirilmagan</p>
-                  )}
-                </div>
-              </Card>
-            )
-          })}
-        </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       {/* Add / edit */}
       <Modal
         open={form !== null}
-        title={form?.id ? 'O‘qituvchi profilini tahrirlash' : 'Yangi o‘qituvchi qo‘shish'}
-        subtitle="O‘qituvchining F.I.SH, fanlari, biriktirilgan sinflari va kirish ma’lumotlari"
+        title={form?.id ? 'O‘qituvchini tahrirlash' : 'O‘qituvchi qo‘shish'}
         onClose={() => setForm(null)}
         size="xl"
       >
         {form && (
           <form onSubmit={submit} className="flex flex-col gap-4">
-            <Field label="Familiya va ism *">
+            <Field label="Familiya va ism">
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -326,8 +252,8 @@ export default function TeachersPage() {
 
             {/* Multi-subject selection */}
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-400">
-                O‘qitadigan fani (bir yoki bir nechtasini tanlang) *
+              <span className="mb-1.5 block text-[13px] font-medium text-gray-700 dark:text-gray-400">
+                O‘qitadigan fanlari
               </span>
               <div className="flex flex-wrap gap-2">
                 {data.subjects.map((sub) => {
@@ -337,13 +263,14 @@ export default function TeachersPage() {
                       key={sub.id}
                       type="button"
                       onClick={() => toggleSubject(sub.id)}
+                      aria-pressed={active}
                       className={
                         active
-                          ? 'rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white cursor-pointer shadow-xs transition-all'
-                          : 'rounded-lg border border-gray-200 bg-white/60 px-3 py-1.5 text-xs font-medium text-gray-600 hover:border-primary-400 dark:border-edge dark:bg-surface-2 dark:text-gray-300 cursor-pointer transition-all'
+                          ? CHOICE_ON
+                          : CHOICE_OFF
                       }
                     >
-                      {sub.name} {sub.code ? `(${sub.code})` : ''}
+                      {sub.name}
                     </button>
                   )
                 })}
@@ -368,8 +295,8 @@ export default function TeachersPage() {
               </Field>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 rounded-lg border border-primary-500/20 bg-primary-500/5 p-4 sm:grid-cols-2">
-              <Field label="Tizimga kirish logini *">
+            <div className="grid grid-cols-1 gap-4 rounded-lg bg-gray-100 p-4 sm:grid-cols-2 dark:bg-surface-2">
+              <Field label="Login">
                 <Input
                   value={form.login}
                   onChange={(e) => setForm({ ...form, login: e.target.value })}
@@ -378,22 +305,22 @@ export default function TeachersPage() {
                   autoComplete="off"
                 />
               </Field>
-              <Field label={form.id ? 'Yangi parol (ixtiyoriy)' : 'Parol *'}>
+              <Field label={form.id ? 'Yangi parol (ixtiyoriy)' : 'Parol'}>
                 <Input
                   type="text"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder={form.id ? 'O‘zgartirmaslik uchun bo‘sh' : '••••'}
+                  placeholder={form.id ? 'Bo‘sh qolsa, o‘zgarmaydi' : ''}
                   required={!form.id}
                   autoComplete="off"
                 />
               </Field>
               <p className="text-xs text-gray-400 sm:col-span-2">
-                Bu login va parol bilan o‘qituvchi tizimga kiradi va o‘z darslarini olib boradi.
+                O‘qituvchi shu login va parol bilan kiradi.
               </p>
             </div>
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-400">
+              <span className="mb-1.5 block text-[13px] font-medium text-gray-700 dark:text-gray-400">
                 Biriktirilgan sinflar
               </span>
               <div className="flex flex-wrap gap-2">
@@ -404,10 +331,11 @@ export default function TeachersPage() {
                       key={c.id}
                       type="button"
                       onClick={() => toggleClass(c.id)}
+                      aria-pressed={active}
                       className={
                         active
-                          ? 'rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white cursor-pointer'
-                          : 'rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-500 hover:border-primary-400 dark:border-edge dark:text-gray-400 cursor-pointer'
+                          ? CHOICE_ON
+                          : CHOICE_OFF
                       }
                     >
                       {c.grade}-«{c.letter}»
@@ -416,13 +344,13 @@ export default function TeachersPage() {
                 })}
               </div>
             </div>
-            {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+            {actionError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{actionError}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" type="button" onClick={() => setForm(null)}>
                 Bekor qilish
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Saqlanmoqda...' : 'Saqlash'}
+                {saving ? 'Saqlanmoqda…' : 'Saqlash'}
               </Button>
             </div>
           </form>
@@ -437,13 +365,13 @@ export default function TeachersPage() {
               Haqiqatan ham <strong className="text-gray-900 dark:text-white">{removing.name}</strong> hisobini
               o‘chirmoqchimisiz?
             </p>
-            {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+            {actionError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{actionError}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setRemoving(null)}>
                 Bekor qilish
               </Button>
               <Button variant="danger" onClick={remove} disabled={saving}>
-                {saving ? 'O‘chirilmoqda...' : 'O‘chirish'}
+                {saving ? 'O‘chirilmoqda…' : 'O‘chirish'}
               </Button>
             </div>
           </div>
