@@ -11,13 +11,14 @@ import StatCard from '../components/StatCard'
 import { ErrorState, Spinner } from '../components/States'
 import { formatDateShort, todayISO, weekday } from '../utils/format'
 import { currentSchoolYear, schoolYearLabel } from '../utils/schoolYear'
+import { teachesClass } from '../utils/access'
 import { cn } from '../utils/cn'
 
 const SECTION_LINK =
   'text-sm font-medium text-primary-600 underline-offset-3 hover:underline dark:text-primary-300'
 
 export default function DashboardPage() {
-  const { user, isAdmin } = useAuth()
+  const { user } = useAuth()
   const { quarter } = useQuarter()
   const { data, loading, error, reload } = useFetch(async () => {
     const [grades, classes, students, teachers, subjects] = await Promise.all([
@@ -34,12 +35,9 @@ export default function DashboardPage() {
   const myClasses = useMemo(
     () =>
       (data?.classes ?? [])
-        .filter(
-          (c) =>
-            isAdmin || c.teacherId === user?.id || c.tutorId === user?.id || (user?.classIds ?? []).includes(c.id),
-        )
+        .filter((c) => teachesClass(user, c))
         .sort((a, b) => a.grade - b.grade || a.letter.localeCompare(b.letter)),
-    [data, isAdmin, user],
+    [data, user],
   )
 
   if (loading) return <Spinner />

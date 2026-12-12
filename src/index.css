@@ -233,217 +233,75 @@ table,
     text-shadow: none !important;
   }
 
+  /* A lesson plan on paper: part names left of the margin rule, the text right of it */
   .print-doc {
+    color: #161e25;
+    font-size: 11pt;
+    line-height: 1.5;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
-    color: #334155;
-    font-size: 10.5pt;
-    line-height: 1.6;
   }
 
-  /* Header: brand strip + title + meta grid */
-  .pd-brand {
-    display: flex;
-    align-items: center;
-    gap: 4mm;
-    padding-bottom: 4mm;
-    border-bottom: 0.8mm solid #2b4bb8;
-  }
-
-  .pd-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 11mm;
-    height: 11mm;
-    border-radius: 3mm;
-    background: #1f4d3f;
-    color: #fff;
-    font-size: 11pt;
-    font-weight: 700;
-  }
-
-  .pd-brand-name {
-    font-family: var(--font-display);
-    font-size: 12pt;
-    font-weight: 700;
-    color: #0f172a;
-  }
-
-  .pd-brand-sub {
-    font-size: 8.5pt;
-    color: #64748b;
-  }
-
-  .pd-date {
-    margin-left: auto;
-    font-size: 9pt;
-    color: #64748b;
-  }
-
-  .pd-title {
-    margin: 6mm 0 5mm;
-    font-family: var(--font-display);
-    font-size: 21pt;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-    color: #161e25;
-  }
-
-  .pd-meta {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 3mm;
-  }
-
-  .pd-meta-cell {
-    padding: 2.5mm 3.5mm;
-    border: 1px solid #e2e8f0;
-    border-radius: 2.5mm;
-    background: #f8fafc;
-  }
-
-  .pd-meta-label {
-    margin-bottom: 0.5mm;
-    font-size: 7.5pt;
-    font-weight: 600;
-    color: #64748b;
-  }
-
-  .pd-meta-value {
-    font-size: 10pt;
-    font-weight: 600;
-    color: #0f172a;
-  }
-
-  /* Numbered sections */
-  .pd-section {
-    margin-top: 7mm;
-    break-inside: avoid;
-  }
-
-  .pd-sec-head {
-    display: flex;
-    align-items: center;
-    gap: 3mm;
-    margin-bottom: 3mm;
-  }
-
-  .pd-sec-num {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 8mm;
-    height: 8mm;
-    border-radius: 2.2mm;
-    background: #eef3fd;
-    color: #2b4bb8;
-    font-size: 8.5pt;
-    font-weight: 700;
-  }
-
-  .pd-sec-title {
-    font-family: var(--font-display);
-    font-size: 13pt;
-    font-weight: 700;
-    color: #1f4d3f;
-  }
-
-  .pd-prose p + p {
-    margin-top: 2.5mm;
-  }
-
-  /* Accent boxes: objective (indigo) and homework (amber) */
-  .pd-callout {
-    padding: 3.5mm 5mm;
-    border-left: 1.2mm solid #3f64d3;
-    border-radius: 0 2.5mm 2.5mm 0;
-    background: #eef3fd;
-    color: #1e293b;
-  }
-
-  .pd-callout--amber {
-    border-left-color: #f59e0b;
-    background: #fffbeb;
-  }
-
-  /* Lists: numbered circles, dots and checks */
-  .pd-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2.5mm;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .pd-list li {
-    display: flex;
-    gap: 3mm;
-  }
-
-  .pd-num {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 5.5mm;
-    height: 5.5mm;
-    margin-top: 0.6mm;
-    border-radius: 50%;
-    background: #2b4bb8;
-    color: #fff;
-    font-size: 8pt;
-    font-weight: 700;
-  }
-
-  .pd-dot {
-    flex: none;
-    width: 1.8mm;
-    height: 1.8mm;
-    margin-top: 2.4mm;
-    border-radius: 50%;
-    background: #3f64d3;
-  }
-
-  .pd-check {
-    flex: none;
-    margin-top: 0.2mm;
-    color: #059669;
-    font-weight: 700;
-  }
-
-  /* Bottom two-column panels */
-  .pd-cols {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4mm;
-    margin-top: 7mm;
-    break-inside: avoid;
-  }
-
-  .pd-panel {
-    padding: 4mm 5mm;
-    border: 1px solid #e2e8f0;
-    border-radius: 2.5mm;
-  }
-
-  .pd-panel-title {
-    margin-bottom: 2.5mm;
-    font-family: var(--font-display);
-    font-size: 11pt;
-    font-weight: 700;
-    color: #1f4d3f;
-  }
-
-  .pd-foot {
+  .print-doc .pd-top {
     display: flex;
     justify-content: space-between;
-    margin-top: 9mm;
-    padding-top: 3mm;
-    border-top: 1px solid #e2e8f0;
-    font-size: 8.5pt;
-    color: #94a3b8;
+    font-size: 9.5pt;
+    color: #485662;
+  }
+
+  .print-doc h1 {
+    margin: 6mm 0 2mm;
+    font-family: var(--font-display);
+    font-size: 22pt;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .print-doc .pd-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6mm;
+    padding-bottom: 5mm;
+  }
+
+  .print-doc section {
+    display: grid;
+    grid-template-columns: 38mm 1fr;
+    border-top: 1px solid #bac6d0;
+  }
+
+  .print-doc h2 {
+    padding: 4mm 4mm 4mm 0;
+    font-family: var(--font-display);
+    font-size: 12pt;
+    font-weight: 600;
+    line-height: 1.3;
+    break-after: avoid;
+  }
+
+  .print-doc section > div {
+    padding: 4mm 0 4mm 6mm;
+    border-left: 1.5px solid #d9434e;
+  }
+
+  .print-doc section p + p,
+  .print-doc li + li {
+    margin-top: 2mm;
+  }
+
+  .print-doc p,
+  .print-doc li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .print-doc ol {
+    padding-left: 5mm;
+    list-style: decimal;
+  }
+
+  .print-doc ul {
+    padding-left: 5mm;
+    list-style: disc;
   }
 }

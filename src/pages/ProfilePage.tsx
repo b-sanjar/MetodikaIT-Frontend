@@ -60,7 +60,7 @@ export default function ProfilePage() {
     try {
       setPhoto(await fileToAvatarDataURL(file))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Rasmni o‘qib bo‘lmadi — boshqa fayl tanlang')
+      setError(err instanceof Error ? err.message : 'Rasmni o‘qib bo‘lmadi. Boshqa fayl tanlang')
     }
   }
 

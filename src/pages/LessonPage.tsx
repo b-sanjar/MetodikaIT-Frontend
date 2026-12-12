@@ -50,124 +50,61 @@ function editStateFrom(lesson: Lesson): EditState {
   }
 }
 
-/** Print-only lesson document — the browser's "Save as PDF" renders this layout. */
+/** The lesson plan on paper: the browser's "Save as PDF" renders this layout. Empty parts are left out. */
 function PrintDoc({ lesson }: { lesson: Lesson }) {
-  const sections: { num: string; title: string; body: ReactNode }[] = [
-    {
-      num: '01',
-      title: 'Dars maqsadi',
-      body: (
-        <div className="pd-callout">
-          <p>{lesson.objective}</p>
-        </div>
-      ),
-    },
-    {
-      num: '02',
-      title: 'Nazariy qism',
-      body: (
-        <div className="pd-prose">
-          {lesson.theory.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
-      ),
-    },
-    {
-      num: '03',
-      title: 'Amaliy topshiriqlar',
-      body: (
-        <ol className="pd-list">
-          {lesson.practice.map((p, i) => (
-            <li key={i}>
-              <span className="pd-num">{i + 1}</span>
-              <span>{p}</span>
-            </li>
-          ))}
-        </ol>
-      ),
-    },
-    {
-      num: '04',
-      title: 'Uy vazifasi',
-      body: (
-        <div className="pd-callout pd-callout--amber">
-          <p>{lesson.homework}</p>
-        </div>
-      ),
-    },
-  ]
+  const parts: [string, ReactNode][] = []
+  if (lesson.objective) parts.push(['Dars maqsadi', <p>{lesson.objective}</p>])
+  if (lesson.equipment.length) parts.push(['Kerakli jihozlar', <p>{lesson.equipment.join(', ')}</p>])
+  if (lesson.theory.length) parts.push(['Nazariy qism', lesson.theory.map((p, i) => <p key={i}>{p}</p>)])
+  if (lesson.practice.length)
+    parts.push([
+      'Amaliy topshiriqlar',
+      <ol>
+        {lesson.practice.map((p, i) => (
+          <li key={i}>{p}</li>
+        ))}
+      </ol>,
+    ])
+  if (lesson.homework) parts.push(['Uy vazifasi', <p>{lesson.homework}</p>])
+  if (lesson.outcomes.length)
+    parts.push([
+      'Kutilgan natijalar',
+      <ul>
+        {lesson.outcomes.map((o) => (
+          <li key={o}>{o}</li>
+        ))}
+      </ul>,
+    ])
 
   return (
     <article className="print-doc hidden print:block">
       <header>
-        <div className="pd-brand">
-          <span className="pd-logo">{lesson.subjectName ? lesson.subjectName.slice(0, 2).toUpperCase() : 'MET'}</span>
-          <div>
-            <p className="pd-brand-name">Maktab Metodikasi</p>
-            <p className="pd-brand-sub">{lesson.subjectName ? `${lesson.subjectName} fanidan dars ishlanmasi` : 'Dars ishlanmasi'}</p>
-          </div>
-          <span className="pd-date">{formatDateLong(todayISO())}</span>
+        <div className="pd-top">
+          <span>Maktab Metodikasi</span>
+          <span>{formatDateLong(todayISO())}</span>
         </div>
-        <h1 className="pd-title">{lesson.title}</h1>
-        <div className="pd-meta">
+        <h1>{lesson.title}</h1>
+        <p className="pd-facts">
           {[
-            ['Sinf', `${lesson.grade}-sinf`],
-            ['Chorak', QUARTER_NAMES[lesson.quarter - 1]],
-            ['Dars tartibi', `${lesson.order}-dars`],
-            ['Davomiyligi', `${lesson.durationMin} daqiqa`],
-            ['Muallif', lesson.authorName],
-            ['Holati', lesson.status === 'ready' ? 'Tayyor ishlanma' : 'Qoralama'],
-          ].map(([label, value]) => (
-            <div key={label} className="pd-meta-cell">
-              <p className="pd-meta-label">{label}</p>
-              <p className="pd-meta-value">{value}</p>
-            </div>
-          ))}
-        </div>
+            `${lesson.grade}-sinf`,
+            lesson.subjectName,
+            `${QUARTER_NAMES[lesson.quarter - 1]}, ${lesson.order}-dars`,
+            `${lesson.durationMin} daqiqa`,
+            lesson.lessonType === 'control' ? 'Oraliq nazorat' : lesson.lessonType === 'practical' ? 'Amaliy ish' : '',
+            lesson.authorName && `Muallif: ${lesson.authorName}`,
+          ]
+            .filter(Boolean)
+            .map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+        </p>
       </header>
-
-      {sections.map((s) => (
-        <section key={s.num} className="pd-section">
-          <div className="pd-sec-head">
-            <span className="pd-sec-num">{s.num}</span>
-            <h2 className="pd-sec-title">{s.title}</h2>
-          </div>
-          {s.body}
+      {parts.map(([title, body]) => (
+        <section key={title}>
+          <h2>{title}</h2>
+          <div>{body}</div>
         </section>
       ))}
-
-      <div className="pd-cols">
-        <div className="pd-panel">
-          <h3 className="pd-panel-title">Kerakli jihozlar</h3>
-          <ul className="pd-list">
-            {lesson.equipment.map((e) => (
-              <li key={e}>
-                <span className="pd-dot" />
-                <span>{e}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="pd-panel">
-          <h3 className="pd-panel-title">Kutilgan natijalar</h3>
-          <ul className="pd-list">
-            {lesson.outcomes.map((o) => (
-              <li key={o}>
-                <span className="pd-check">✓</span>
-                <span>{o}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <footer className="pd-foot">
-        <span>Metodika IT platformasida tayyorlandi</span>
-        <span>
-          {lesson.grade}-sinf · {QUARTER_NAMES[lesson.quarter - 1]} · {lesson.order}-dars
-        </span>
-      </footer>
     </article>
   )
 }
@@ -187,7 +124,7 @@ export default function LessonPage() {
   const params = useParams()
   const id = params.id || params.slug
   const navigate = useNavigate()
-  const { canTeach, isAdmin, user } = useAuth()
+  const { isAdmin, user } = useAuth()
   const { data: lesson, loading, error, reload, setData } = useFetch(() => api.getLesson(id!), [id])
 
   const [videoModal, setVideoModal] = useState(false)
@@ -204,6 +141,8 @@ export default function LessonPage() {
   if (error || !lesson) return <ErrorState message={error ?? 'Dars topilmadi'} onRetry={reload} />
 
   const canDelete = isAdmin || user?.id === lesson.authorId
+  // The author, or any teacher of the same subject
+  const canEdit = canDelete || (!!lesson.subjectId && (user?.subjectIds ?? []).includes(lesson.subjectId))
 
   const confirmDelete = async () => {
     setDeleting(true)
@@ -299,7 +238,7 @@ export default function LessonPage() {
           <Button onClick={() => navigate(`/lessons/${lesson.id}/presentation`)}>
             <Presentation size={17} aria-hidden /> Taqdimotni boshlash
           </Button>
-          {canTeach && (
+          {canEdit && (
             <Button
               variant="outline"
               onClick={() => {
@@ -357,7 +296,7 @@ export default function LessonPage() {
           ) : (
             <p className="text-gray-500 dark:text-gray-400">Video biriktirilmagan</p>
           )}
-          {canTeach && (
+          {canEdit && (
             <Button
               variant="outline"
               size="sm"

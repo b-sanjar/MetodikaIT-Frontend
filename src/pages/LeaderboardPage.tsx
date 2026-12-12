@@ -15,6 +15,7 @@ import { Field, Select } from '../components/Field'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import { POINT_RULES } from '../utils/points'
 import { RANKS, rankFor } from '../utils/gamification'
+import { teachesClass } from '../utils/access'
 import { cn } from '../utils/cn'
 import type { LeaderboardPeriod, Student } from '../types'
 
@@ -42,7 +43,7 @@ const PENALTY_OPTIONS = [
 type RankedStudent = Student & { periodPoints: number }
 
 export default function LeaderboardPage() {
-  const { canTeach } = useAuth()
+  const { user, canTeach } = useAuth()
   const [classFilter, setClassFilter] = useState('all')
   const [subjectFilter, setSubjectFilter] = useState('all')
   const [period, setPeriod] = useState<LeaderboardPeriod>('all')
@@ -102,6 +103,7 @@ export default function LeaderboardPage() {
   if (boardError || !board) return <ErrorState message={boardError ?? 'Ma’lumot topilmadi'} onRetry={reloadBoard} />
 
   const badgeDefs = data.badgeDefs
+  const rewardable = new Set(data.classes.filter((c) => teachesClass(user, c)).map((c) => c.id))
 
   const className = (id: string) => classMap.get(id) ?? '—'
 
@@ -216,7 +218,7 @@ export default function LeaderboardPage() {
                         <span className="font-display text-2xl font-semibold tabular-nums">{s.periodPoints}</span>{' '}
                         <span className="text-sm">ball</span>
                       </p>
-                      {canTeach && (
+                      {rewardable.has(s.classId) && (
                         <button
                           type="button"
                           onClick={() => openReward(s)}
@@ -285,15 +287,17 @@ export default function LeaderboardPage() {
                       </td>
                       {canTeach && (
                         <td className="py-2 pr-3 text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openReward(s)}
-                            aria-label={`${s.name}ga ball berish yoki ayirish`}
-                            title="Ball berish yoki ayirish"
-                          >
-                            <Plus size={14} aria-hidden /> <span className="max-sm:hidden">Ball</span>
-                          </Button>
+                          {rewardable.has(s.classId) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openReward(s)}
+                              aria-label={`${s.name}ga ball berish yoki ayirish`}
+                              title="Ball berish yoki ayirish"
+                            >
+                              <Plus size={14} aria-hidden /> <span className="max-sm:hidden">Ball</span>
+                            </Button>
+                          )}
                         </td>
                       )}
                     </tr>

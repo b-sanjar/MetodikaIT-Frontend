@@ -62,7 +62,7 @@ export default function StudentEditModal({ student, classes, onClose, onSaved, o
             yillardagi baholari, davomati, chorak baholari, ballari va yutuqlari ham. Buni qaytarib bo‘lmaydi.
           </p>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            O‘quvchi boshqa sinfga o‘tgan bo‘lsa, o‘chirish o‘rniga sinfini o‘zgartiring — baholari saqlanadi.
+            O‘quvchi boshqa sinfga o‘tgan bo‘lsa, o‘chirish o‘rniga sinfini o‘zgartiring: baholari saqlanadi.
           </p>
           {error && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">

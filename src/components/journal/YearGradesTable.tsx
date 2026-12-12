@@ -18,7 +18,7 @@ interface Props {
 const ROMAN = ['I', 'II', 'III', 'IV']
 
 function Grade({ grade, hint, strong }: { grade: number | null; hint?: string; strong?: boolean }) {
-  if (grade == null) return <span className="text-gray-300 dark:text-gray-600">—</span>
+  if (grade == null) return <span className="text-gray-500">–</span>
   return (
     <span className="inline-flex flex-col items-center">
       <span
@@ -37,7 +37,7 @@ function Grade({ grade, hint, strong }: { grade: number | null; hint?: string; s
 
 function average(values: (number | null | undefined)[]): string {
   const given = values.filter((v): v is number => v != null)
-  return given.length ? (given.reduce((a, b) => a + b, 0) / given.length).toFixed(2) : '—'
+  return given.length ? (given.reduce((a, b) => a + b, 0) / given.length).toFixed(2) : '–'
 }
 
 /** Quarter and annual grades of a class in one subject for the school year so far. */

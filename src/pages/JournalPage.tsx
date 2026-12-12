@@ -29,6 +29,7 @@ import { Field, Select } from '../components/Field'
 import Segmented from '../components/Segmented'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import { formatDateShort } from '../utils/format'
+import { teachesClass } from '../utils/access'
 import { cn } from '../utils/cn'
 import { cellPoints } from '../utils/points'
 import { computeQuarterGrade } from '../utils/quarterGrade'
@@ -90,11 +91,8 @@ export default function JournalPage() {
 
   const classesQuery = useFetch(() => api.getClasses())
   const availableClasses = useMemo(
-    () =>
-      (classesQuery.data || []).filter(
-        (c) => isAdmin || c.teacherId === user?.id || c.tutorId === user?.id || (user?.classIds || []).includes(c.id),
-      ),
-    [classesQuery.data, isAdmin, user],
+    () => (classesQuery.data || []).filter((c) => teachesClass(user, c)),
+    [classesQuery.data, user],
   )
   const activeClass = availableClasses.find((c) => c.id === classId) ?? availableClasses[0]
   const classLabel = activeClass ? `${activeClass.grade}-«${activeClass.letter}»` : ''
@@ -119,12 +117,7 @@ export default function JournalPage() {
     availableClasses.slice(0, PREFETCH_LIMIT).forEach((c) => prefetchBoard(c.id, quarter, schoolYear))
   }, [boardReady, availableClasses, quarter, schoolYear])
 
-  const canGrade =
-    !isPastYear &&
-    (isAdmin ||
-      (user?.role === 'teacher' &&
-        !!activeClass &&
-        (activeClass.teacherId === user.id || activeClass.tutorId === user.id || (user.classIds || []).includes(activeClass.id))))
+  const canGrade = !isPastYear && !!activeClass && teachesClass(user, activeClass)
   const canManageLeader = isAdmin || (user?.role === 'teacher' && activeClass?.teacherId === user.id)
 
   // Subjects taught in this grade; a teacher sees their own when they teach any of them here.
