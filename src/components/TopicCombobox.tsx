@@ -7,7 +7,7 @@ interface Props {
   lessons: LessonSummary[]
   value: string
   onChange: (lessonId: string) => void
-  /** Lessons already held with this class: shown as "o‘tilgan" and listed after the others. */
+  /** Lessons already held with this class: shown as "o‘tilgan". */
   heldLessonIds?: Set<string>
   placeholder?: string
   id?: string
@@ -39,12 +39,8 @@ export default function TopicCombobox({
 
   const options = useMemo(() => {
     const q = normalize(query.trim())
-    const matches = q
-      ? lessons.filter((l) => normalize(l.title).includes(q) || String(l.order) === q.replace(/\D/g, ''))
-      : lessons
-    const held = (l: LessonSummary) => (heldLessonIds?.has(l.id) ? 1 : 0)
-    return [...matches].sort((a, b) => held(a) - held(b) || a.order - b.order)
-  }, [lessons, query, heldLessonIds])
+    return q ? lessons.filter((l) => normalize(l.title).includes(q) || String(l.order) === q.replace(/\D/g, '')) : lessons
+  }, [lessons, query])
 
   const openList = () => {
     setOpen(true)

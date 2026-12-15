@@ -191,7 +191,7 @@ export interface JournalColumn {
 export type LessonSummary = Pick<
   Lesson,
   'id' | 'grade' | 'quarter' | 'order' | 'title' | 'lessonType' | 'status' | 'subjectId' | 'subjectName'
->
+> & { createdAt?: string }
 
 /** A quarter grade the teacher set by hand, in place of the computed one. */
 export interface QuarterGradeOverride {

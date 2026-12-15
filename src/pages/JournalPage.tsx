@@ -157,8 +157,12 @@ export default function JournalPage() {
 
   const columns = useMemo(() => (data?.columns ?? []).filter(ofSubject), [data, activeSubject]) // eslint-disable-line react-hooks/exhaustive-deps
   const otherColumns = useMemo(() => (data?.otherColumns ?? []).filter(ofSubject), [data, activeSubject]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The topic added last comes first
   const quarterLessons = useMemo(
-    () => (data?.lessons ?? []).filter((l) => l.quarter === quarter && ofSubject(l)),
+    () =>
+      (data?.lessons ?? [])
+        .filter((l) => l.quarter === quarter && ofSubject(l))
+        .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || b.order - a.order),
     [data, quarter, activeSubject], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const heldLessonIds = useMemo(() => new Set(columns.map((c) => c.lessonId)), [columns])
