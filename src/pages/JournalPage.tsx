@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, CalendarPlus, Check, Clock3, Crown, FileCheck, RefreshCw, X } from 'lucide-react'
+import { AlertCircle, CalendarPlus, Check, Clock3, Crown, Download, FileCheck, RefreshCw, X } from 'lucide-react'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
@@ -23,7 +23,7 @@ import StudentEditModal from '../components/StudentEditModal'
 import StudentProfileModal from '../components/StudentProfileModal'
 import YearGradesTable from '../components/journal/YearGradesTable'
 import CellEditor, { type CellTarget, type CellValues } from '../components/journal/CellEditor'
-import JournalGrid from '../components/journal/JournalGrid'
+import JournalGrid, { type QuickMark } from '../components/journal/JournalGrid'
 import type { StudentQuarterGrade } from '../components/journal/grades'
 import LessonFormModal, { type LessonFormValues } from '../components/journal/LessonFormModal'
 import QuarterGradeModal from '../components/journal/QuarterGradeModal'
@@ -32,8 +32,9 @@ import Segmented from '../components/Segmented'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
 import { formatDateShort } from '../utils/format'
 import { teachesClass } from '../utils/access'
-import { classLabel as classLabelOf } from '../utils/classes'
+import { classLabel as classLabelOf, classTone } from '../utils/classes'
 import { cn } from '../utils/cn'
+import { downloadJournal } from '../utils/journalCsv'
 import { cellPoints } from '../utils/points'
 import { computeQuarterGrade } from '../utils/quarterGrade'
 import type { BadgeDef, JournalBoard, JournalColumn, JournalEntry, Student } from '../types'
@@ -58,6 +59,14 @@ function withEntry(board: JournalBoard, entry: JournalEntry): JournalBoard {
     ...board,
     entries: [...board.entries.filter((e) => !(e.studentId === entry.studentId && e.columnId === entry.columnId)), entry],
   }
+}
+
+function Key({ children }: { children: string }) {
+  return (
+    <kbd className="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-sans font-bold text-gray-800 dark:border-edge dark:bg-surface-2 dark:text-gray-100">
+      {children}
+    </kbd>
+  )
 }
 
 // Past this many classes the tabs give way to a list.
@@ -199,10 +208,9 @@ export default function JournalPage() {
   }
 
   // A grade shows at once; the save runs in the background and is undone if it fails.
-  const saveCell = (values: CellValues) => {
-    if (!cell || !activeClass) return
+  const saveCell = (target: CellTarget, values: CellValues) => {
+    if (!activeClass) return
     const key = board.key
-    const target = cell
     setCell(null)
     updateBoard(key, (b) =>
       withEntry(b, {
@@ -230,6 +238,29 @@ export default function JournalPage() {
         )
         setSaveError(`${target.studentName} (${formatDateShort(target.date)}): ${err instanceof Error ? err.message : 'saqlanmadi'}`)
       })
+  }
+
+  const targetOf = (s: Student, col: JournalColumn): CellTarget => ({
+    studentId: s.id,
+    studentName: s.name,
+    columnId: col.id,
+    date: col.date,
+    lessonTitle: col.lessonTitle ?? 'Mavzu',
+    isControl: col.lessonType === 'control',
+    entry: entryFor(s.id, col.id),
+  })
+
+  // From the keyboard: only what the key says changes, a note stays.
+  const quickMark = (s: Student, col: JournalColumn, change: QuickMark) => {
+    const target = targetOf(s, col)
+    const { entry } = target
+    const late = entry?.attendance === 'kechikdi'
+    saveCell(target, {
+      grade: change.grade ?? null,
+      attendance: change.attendance ?? (late ? 'kechikdi' : 'keldi'),
+      needsWork: entry?.needsWork ?? false,
+      note: entry?.note ?? '',
+    })
   }
 
   const submitLesson = async (values: LessonFormValues) => {
@@ -331,8 +362,9 @@ export default function JournalPage() {
   const openForm = lessonForm ?? (lessonAsked && canGrade && data ? {} : null)
 
   return (
-    <div>
+    <div className="lg:-mb-8 lg:flex lg:h-[calc(100dvh-1.75rem)] lg:flex-col">
       <PageHeader
+        compact
         title="Jurnal"
         actions={
           canGrade &&
@@ -344,7 +376,7 @@ export default function JournalPage() {
         }
       >
         {availableClasses.length > 0 && (
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between xl:pl-6">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sinf">
               {availableClasses.length > MAX_CLASS_TABS ? (
                 <Select
@@ -367,8 +399,10 @@ export default function JournalPage() {
                     onClick={() => selectClass(c.id)}
                     aria-pressed={c.id === activeClass?.id}
                     className={cn(
-                      'h-11 cursor-pointer rounded-lg px-4 text-base font-bold transition-colors',
-                      c.id === activeClass?.id ? 'bg-white text-primary-700' : 'bg-white/14 text-white hover:bg-white/24',
+                      'h-11 cursor-pointer rounded-xl px-3.5 text-base font-bold xl:max-2xl:px-2.5 xl:max-2xl:text-sm text-white transition-transform hover:-translate-y-0.5',
+                      c.id === activeClass?.id
+                        ? `tone-fill ring-2 ring-white tone-${classTone(c)}`
+                        : 'bg-[color-mix(in_srgb,var(--sky-1)_70%,transparent)] hover:bg-(--sky-1)',
                     )}
                   >
                     {classLabelOf(c)}
@@ -438,7 +472,7 @@ export default function JournalPage() {
           />
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="flex min-h-0 flex-col gap-3 lg:flex-1">
           {isPastYear && (
             <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-[#2c2412] dark:text-amber-200">
               <span>
@@ -477,9 +511,9 @@ export default function JournalPage() {
               <EmptyState title="Bu sinfda o‘quvchi yo‘q" hint="«O‘quvchilar» bo‘limida sinfga o‘quvchi qo‘shing." />
             </Card>
           ) : (
-            <Card className="overflow-hidden">
+            <Card className="-mx-4 flex min-h-0 flex-col overflow-hidden rounded-none! sm:-mx-6 lg:flex-1 lg:rounded-t-2xl!">
           {activeClass && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-gray-200 px-4 py-3.5 text-sm sm:px-5 dark:border-edge text-gray-600 dark:text-gray-300">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-gray-200 px-4 py-2.5 text-sm dark:border-edge text-gray-600 dark:text-gray-300">
               <span>
                 Sinf rahbari: <strong className="font-semibold text-gray-900 dark:text-white">{activeClass.teacherName || 'belgilanmagan'}</strong>
               </span>
@@ -501,6 +535,17 @@ export default function JournalPage() {
                   </button>
                 )}
               </span>
+              {!yearView && columns.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadJournal(`${activeClass.grade}-${activeClass.letter} ${quarter}-chorak`, data.students, columns, entryFor, quarterGrades)
+                  }
+                  className="ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-semibold text-primary-700 transition-colors hover:bg-primary-100 dark:text-primary-200 dark:hover:bg-white/10"
+                >
+                  <Download size={16} aria-hidden /> Excelga yuklash
+                </button>
+              )}
               {board.refreshing && (
                 <span className="inline-flex items-center gap-1 text-xs text-gray-400">
                   <RefreshCw size={12} className="animate-spin" aria-hidden /> yangilanmoqda
@@ -553,17 +598,8 @@ export default function JournalPage() {
                   quarterGrades={quarterGrades}
                   leaderId={activeClass?.leaderId}
                   canGrade={canGrade}
-                  onCell={(s, col) =>
-                    setCell({
-                      studentId: s.id,
-                      studentName: s.name,
-                      columnId: col.id,
-                      date: col.date,
-                      lessonTitle: col.lessonTitle ?? 'Mavzu',
-                      isControl: col.lessonType === 'control',
-                      entry: entryFor(s.id, col.id),
-                    })
-                  }
+                  onCell={(s, col) => setCell(targetOf(s, col))}
+                  onQuickMark={quickMark}
                   onEditColumn={(col) => setLessonForm({ column: col })}
                   onDeleteColumn={(col) => {
                     setDeleting(col)
@@ -576,7 +612,13 @@ export default function JournalPage() {
                 </>
               )}
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-gray-200 px-4 py-2.5 text-xs text-gray-600 dark:border-edge dark:text-gray-400">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-gray-200 px-4 py-2 text-xs text-gray-600 dark:border-edge dark:text-gray-400">
+                {canGrade && !yearView && (
+                  <span className="mr-auto max-lg:hidden">
+                    Klaviatura: katakni tanlab <Key>2</Key>–<Key>5</Key> baho, <Key>K</Key> keldi, <Key>S</Key> sababli,{' '}
+                    <Key>N</Key> sababsiz, strelkalar bilan yuring
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1">
                   <Check size={12} className="text-gray-400" aria-hidden /> keldi
                 </span>
@@ -607,7 +649,7 @@ export default function JournalPage() {
           target={cell}
           classLabel={classLabel}
           onClose={() => setCell(null)}
-          onSave={saveCell}
+          onSave={(values) => saveCell(cell, values)}
         />
       )}
 

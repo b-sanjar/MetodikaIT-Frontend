@@ -48,7 +48,7 @@ export default function YearGradesTable({ students, grades, subjectId, leaderId,
   const cell = 'border-b border-gray-200 px-2 py-2 text-center group-hover:bg-primary-50 dark:border-edge dark:group-hover:bg-surface-3'
 
   return (
-    <div className="max-h-[calc(100dvh-8rem)] overflow-auto">
+    <div className="overflow-auto max-lg:max-h-[calc(100dvh-8rem)] lg:min-h-0 lg:flex-1">
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr>

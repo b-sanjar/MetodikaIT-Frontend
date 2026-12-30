@@ -127,7 +127,7 @@ export default function Modal({
         )}
       >
         {title && (
-          <div className="hero on-hero relative isolate flex shrink-0 items-center justify-between gap-4 px-5 py-4 text-white sm:px-6">
+          <div className="sky on-hero relative isolate flex shrink-0 items-center justify-between gap-4 px-5 py-4 text-white sm:px-6">
             <div className="absolute inset-y-0 right-0 left-1/2 -z-10">
               <Stars count={7} />
             </div>

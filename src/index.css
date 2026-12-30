@@ -116,6 +116,202 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2272%22%20height%3D%2272%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.1%22%20stroke-width%3D%221.2%22%3E%3Cpath%20d%3D%22M36%208%2044%2016H56V28L64%2036%2056%2044V56H44L36%2064%2028%2056H16V44L8%2036%2016%2028V16H28Z%22%2F%3E%3Cpath%20d%3D%22M36%208V0M36%2064v8M8%2036H0M64%2036h8M56%2016%2072%200M16%2016%200%200M16%2056%200%2072M56%2056l16%2016%22%2F%3E%3Cpath%20d%3D%22M36%2022%2046%2026%2050%2036%2046%2046%2036%2050%2026%2046%2022%2036%2026%2026Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"), linear-gradient(100deg, #121542, #272680 60%, #24468f);
 }
 
+/*
+ * Sections: every part of the site has its own sky (--sky-1 under the title … --sky-3 at the horizon,
+ * --glow-sky the light there) and its own tone for icons, titles and plain cards.
+ */
+:root {
+  --sky-1: #16206f;
+  --sky-2: #3638c9;
+  --sky-3: #2276d9;
+  --glow-sky: #7fdcff;
+}
+[data-section='lessons'] {
+  --sky-1: #4b1c8f;
+  --sky-2: #b92e86;
+  --sky-3: #f07a35;
+  --glow-sky: #ffd76a;
+  --tone: #e2571f;
+  --tone-2: #d62f86;
+}
+[data-section='students'] {
+  --sky-1: #0a4797;
+  --sky-2: #0d80c4;
+  --sky-3: #18afa9;
+  --glow-sky: #d2ffe4;
+  --tone: #1c86e8;
+  --tone-2: #12a39c;
+}
+[data-section='leaderboard'] {
+  --sky-1: #140e48;
+  --sky-2: #4322a8;
+  --sky-3: #ad3399;
+  --glow-sky: #ff9a63;
+  --tone: #8b45f0;
+  --tone-2: #e23a95;
+}
+[data-section='classes'] {
+  --sky-1: #064f5a;
+  --sky-2: #0a807c;
+  --sky-3: #35a865;
+  --glow-sky: #eeffa8;
+  --tone: #0fa39c;
+  --tone-2: #0fa06a;
+}
+[data-section='teachers'] {
+  --sky-1: #311676;
+  --sky-2: #7339cc;
+  --sky-3: #e2609f;
+  --glow-sky: #ffd0ae;
+  --tone: #e23a95;
+  --tone-2: #8b45f0;
+}
+[data-section='subjects'] {
+  --sky-1: #0b3d63;
+  --sky-2: #0d7a66;
+  --sky-3: #7f9f1e;
+  --glow-sky: #fff3a6;
+  --tone: #0fa06a;
+  --tone-2: #7c9a10;
+}
+
+/* The home page follows the clock */
+[data-time='dawn'] {
+  --sky-1: #2b2a86;
+  --sky-2: #a5479f;
+  --sky-3: #f58a5a;
+  --glow-sky: #ffe08a;
+}
+[data-time='day'] {
+  --sky-1: #1440a8;
+  --sky-2: #1c74d8;
+  --sky-3: #3fb2ea;
+  --glow-sky: #eafcff;
+}
+[data-time='sunset'] {
+  --sky-1: #3a1a7c;
+  --sky-2: #b13386;
+  --sky-3: #f0703a;
+  --glow-sky: #ffd05e;
+}
+[data-time='night'] {
+  --sky-1: #0c0f3a;
+  --sky-2: #26238a;
+  --sky-3: #4a3cb8;
+  --glow-sky: #a99bff;
+}
+
+.dark {
+  --dim: 34%;
+}
+
+.sky,
+.page-foot {
+  --s1: color-mix(in srgb, var(--sky-1), #04061a var(--dim, 0%));
+  --s2: color-mix(in srgb, var(--sky-2), #04061a var(--dim, 0%));
+  --s3: color-mix(in srgb, var(--sky-3), #04061a var(--dim, 0%));
+}
+
+.page-foot {
+  opacity: 0.13;
+}
+
+.sky {
+  background-color: var(--s1);
+  background-image:
+    radial-gradient(ellipse 42% 95% at 80% 100%, color-mix(in srgb, var(--glow-sky) 62%, transparent), transparent),
+    linear-gradient(98deg, var(--s1) 8%, var(--s2) 58%, var(--s3));
+  color: #fff;
+}
+
+/* The parts of Panorama.tsx */
+.pn {
+  --wall: color-mix(in srgb, var(--s1) 62%, var(--s3));
+}
+.pn-wall {
+  fill: var(--wall);
+}
+.pn-trim {
+  fill: color-mix(in srgb, var(--wall), #fff 16%);
+}
+.pn-shade {
+  fill: color-mix(in srgb, var(--s1), #000 18%);
+}
+.pn-dome {
+  fill: color-mix(in srgb, #1fd3cf 62%, var(--s1));
+}
+.pn-light {
+  fill: #ffdc8a;
+}
+.pn-tree {
+  fill: color-mix(in srgb, var(--s1) 78%, #0c5c4a);
+}
+.pn-hill {
+  fill: color-mix(in srgb, var(--s2) 55%, transparent);
+}
+.pn-line,
+.pn-rib {
+  fill: none;
+  stroke: color-mix(in srgb, #9ff3ee 60%, transparent);
+  stroke-width: 1.6;
+}
+.pn-rib {
+  stroke: color-mix(in srgb, var(--s1) 55%, transparent);
+}
+.pn-band {
+  fill: color-mix(in srgb, #1fd3cf 55%, var(--wall));
+}
+.pn-ground {
+  background: color-mix(in srgb, var(--s1) 80%, #000);
+}
+.pn-sun {
+  background: radial-gradient(circle, #fffbe6 34%, color-mix(in srgb, var(--glow-sky) 70%, transparent) 38%, transparent 70%);
+  animation: glow 6s ease-in-out infinite alternate;
+}
+.pn-cloud {
+  left: 100%;
+  opacity: 0.24;
+  animation: cloud calc(70s + var(--i) * 26s) calc(var(--i) * -31s - 18s) linear infinite;
+}
+.kite {
+  transform-origin: 50% 100%;
+  animation: kite 5s ease-in-out infinite alternate;
+}
+
+@keyframes cloud {
+  to {
+    transform: translateX(-70vw);
+  }
+}
+
+@keyframes kite {
+  from {
+    transform: rotate(-9deg) translateY(4px);
+  }
+  to {
+    transform: rotate(11deg) translateY(-8px);
+  }
+}
+
+/* Clouds fade out before they reach the title */
+.pn-sky {
+  mask-image: linear-gradient(to right, transparent 38%, #000 56%);
+}
+
+/* A section's icon in the menu */
+.nav-icon {
+  color: color-mix(in srgb, var(--tone), #fff 55%);
+  transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.group:hover > .nav-icon {
+  transform: scale(1.12) rotate(-6deg);
+}
+[aria-current='page'] > .nav-icon {
+  background-image: linear-gradient(135deg, var(--tone), var(--tone-2));
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--tone) 60%, transparent);
+  color: #fff;
+}
+
 /* Where a student's rank and medals shine: the night sky over the tiles */
 .stage {
   background-color: #2a1f8f;
@@ -179,6 +375,11 @@ body {
   --num-mix: 42%;
 }
 
+.num-white {
+  background-image: none;
+  color: #fff;
+}
+
 .num-gold {
   background-image: linear-gradient(180deg, #fff6c9 20%, #ffd465 55%, #ff9f45);
 }
@@ -211,7 +412,7 @@ body {
   border-radius: inherit;
   background: linear-gradient(to left, var(--tone), var(--tone-2));
   content: '';
-  opacity: 0.3;
+  opacity: 0.18;
   pointer-events: none;
   mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2272%22%20height%3D%2272%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.2%22%3E%3Cpath%20d%3D%22M36%208%2044%2016H56V28L64%2036%2056%2044V56H44L36%2064%2028%2056H16V44L8%2036%2016%2028V16H28Z%22%2F%3E%3Cpath%20d%3D%22M36%208V0M36%2064v8M8%2036H0M64%2036h8M56%2016%2072%200M16%2016%200%200M16%2056%200%2072M56%2056l16%2016%22%2F%3E%3Cpath%20d%3D%22M36%2022%2046%2026%2050%2036%2046%2046%2036%2050%2026%2046%2022%2036%2026%2026Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"), radial-gradient(ellipse 30rem 13rem at 100% 0, #000, transparent);
   mask-composite: intersect;
@@ -235,8 +436,57 @@ body {
 }
 
 .card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 34px color-mix(in srgb, var(--tone) 30%, transparent);
+  transform: translateY(-5px);
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--tone) 34%, transparent);
+}
+
+/* Light under the pointer; MainLayout keeps --mx and --my */
+.card-hover::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(16rem circle at var(--mx, 50%) var(--my, 0), rgb(255 255 255 / 0.28), transparent);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.card-hover:hover::after {
+  opacity: 1;
+}
+
+/* A panel filled with its tone, for the things a page is about: classes, grades, subjects */
+.tile {
+  background-color: color-mix(in srgb, var(--tone), #000 30%);
+  background-image:
+    radial-gradient(circle at 105% -10%, color-mix(in srgb, var(--tone-2), #fff 22%), transparent 46%),
+    linear-gradient(145deg, color-mix(in srgb, var(--tone), #000 22%), color-mix(in srgb, var(--tone-2), #000 34%));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--tone) 32%, transparent);
+  color: #fff;
+}
+/* A step of the lessons staircase where nothing is planned yet */
+.step-empty {
+  background-image: linear-gradient(color-mix(in srgb, var(--tone) 16%, var(--color-white)), color-mix(in srgb, var(--tone) 5%, var(--color-white)));
+  color: var(--color-gray-600);
+}
+.dark .step-empty {
+  background-image: linear-gradient(color-mix(in srgb, var(--tone) 26%, var(--color-surface)), var(--color-surface));
+  color: var(--color-gray-300);
+}
+
+.tile .ornament {
+  color: rgb(255 255 255 / 0.2);
+}
+.tile-actions button {
+  color: #fff;
+}
+.tile-actions button:hover {
+  background: rgb(255 255 255 / 0.24);
+  color: #fff;
+}
+.tile .num {
+  background-image: none;
+  color: #fff;
 }
 
 /* A section title starts with the same star */
@@ -259,8 +509,8 @@ body {
 
 @media (min-width: 64rem) {
   .hero-bleed {
-    right: calc(50% - (100vw - 15.5rem) / 2);
-    left: calc(50% - (100vw - 15.5rem) / 2);
+    right: calc(50% - (100vw - var(--menu, 0rem)) / 2);
+    left: calc(50% - (100vw - var(--menu, 0rem)) / 2);
   }
 }
 
@@ -304,6 +554,13 @@ table,
   }
 }
 
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 @keyframes slide-in {
   from {
     opacity: 0;
@@ -321,6 +578,10 @@ table,
   from {
     opacity: 0;
   }
+}
+
+.page-in {
+  animation: page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-pop {
@@ -375,6 +636,11 @@ table,
 
 .medal-in {
   animation: medal-in 0.75s calc(var(--i, 0) * 55ms) cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+/* Tiles of a page arrive one after another */
+.tile-in {
+  animation: pop 0.45s calc(var(--i, 0) * 45ms) cubic-bezier(0.2, 1.2, 0.4, 1) both;
 }
 
 .podium-rise {

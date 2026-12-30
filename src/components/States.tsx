@@ -9,7 +9,7 @@ export function PageState({ children }: { children: ReactNode }) {
   return (
     <>
       <div aria-hidden className="relative h-18">
-        <div className="hero hero-bleed absolute -top-5 -bottom-20 -z-10 lg:-top-8" />
+        <div className="sky hero-bleed absolute -top-5 -bottom-20 -z-10 lg:-top-7" />
       </div>
       <Card>{children}</Card>
     </>

@@ -36,7 +36,7 @@ const GLOWS = ['#ffc53d', '#bccae6', '#e08a45']
 /** The first three students on a prize podium; they step up from third to first. */
 export default function Podium({ places, onOpen, onReward, canReward }: Props) {
   return (
-    <div className="stage on-hero relative isolate mb-5 overflow-hidden rounded-xl text-white">
+    <div className="stage on-hero relative isolate overflow-hidden rounded-2xl text-white">
       <Stars count={24} />
       <ol aria-label="Birinchi uch o‘rin" className="relative mx-auto grid max-w-3xl grid-cols-3 items-end gap-2 px-3 pt-14 sm:gap-5 sm:px-8 sm:pt-16">
         {places.map((p, i) => {

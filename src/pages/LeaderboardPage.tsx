@@ -138,6 +138,7 @@ export default function LeaderboardPage() {
   // The board of honour is for those who earned points; before anyone has, everybody is in the table.
   const honoured = ranked.slice(0, 3).filter((s) => s.periodPoints > 0)
   const rest = ranked.slice(honoured.length)
+  const best = Math.max(1, ranked[0]?.periodPoints ?? 1)
   const openReward = (s: Student) => {
     setRewarding(s)
     setActionType('reward')
@@ -150,7 +151,7 @@ export default function LeaderboardPage() {
 
   return (
     <div>
-      <PageHeader title="Reyting" subtitle="Ballar jurnaldagi baho va davomatdan yig‘iladi. O‘quvchi ustiga bosib, uning hisobotini oching">
+      <PageHeader title="Reyting" subtitle="Ballar jurnaldagi baho va davomatdan yig‘iladi">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             label="Davr"
@@ -193,7 +194,8 @@ export default function LeaderboardPage() {
           <EmptyState title="O‘quvchi topilmadi" hint="Boshqa sinf yoki davrni tanlab ko‘ring." />
         </Card>
       ) : (
-        <>
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="flex flex-col gap-5 xl:sticky xl:top-5">
           {honoured.length > 0 && (
             <Podium
               key={`${period}-${classFilter}-${subjectFilter}`}
@@ -209,95 +211,12 @@ export default function LeaderboardPage() {
               canReward={(id) => rewardable.has(studentMap.get(id)!.classId)}
             />
           )}
-
-          {rest.length > 0 && (
-            <Card className="overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50 text-left text-[13px] text-gray-600 dark:border-edge dark:bg-surface-2 dark:text-gray-300">
-                    <th className="w-10 py-2.5 pl-4 text-right font-medium">O‘rin</th>
-                    <th className="px-3 py-2.5 font-medium">O‘quvchi</th>
-                    <th className="hidden px-3 py-2.5 font-medium sm:table-cell">Unvon</th>
-                    <th className="hidden px-3 py-2.5 font-medium md:table-cell">Nishonlar</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Ball</th>
-                    {canTeach && (
-                      <th className="w-12 py-2.5 pr-3">
-                        <span className="sr-only">Amal</span>
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rest.map((s, i) => (
-                    <tr
-                      key={s.id}
-                      className="border-b border-gray-200 last:border-0 hover:bg-primary-50 dark:border-edge dark:hover:bg-surface-2"
-                    >
-                      <td className="py-2 pl-4 text-right text-gray-500 tabular-nums dark:text-gray-400">
-                        {i + 1 + honoured.length}
-                      </td>
-                      <td className="px-3 py-2">
-                        <button
-                          type="button"
-                          onClick={() => setViewingId(s.id)}
-                          className="group flex w-full cursor-pointer items-center gap-2.5 text-left"
-                        >
-                          <Avatar name={s.name} size="sm" className="max-sm:hidden" />
-                          <span className="min-w-0 leading-tight">
-                            <span className="block font-semibold text-gray-900 group-hover:text-primary-600 group-hover:underline dark:text-gray-100 dark:group-hover:text-primary-300">
-                              {s.name}
-                            </span>
-                            <span className="text-[13px] text-gray-500 dark:text-gray-400">{className(s.classId)} sinf</span>
-                          </span>
-                        </button>
-                      </td>
-                      <td className="hidden px-3 py-2 sm:table-cell">
-                        <RankBadge rank={rankFor(s.points)} />
-                      </td>
-                      <td className="hidden px-3 py-2 text-[13px] text-gray-700 md:table-cell dark:text-gray-300">
-                        <span className="flex gap-1.5">
-                          {s.badges.map((b) => {
-                            const name = badgeDefs.find((d) => d.id === b)?.name ?? b
-                            return (
-                              <span key={b} title={name}>
-                                <Medal {...badgeLook(b)} metal="gold" size={34} still />
-                                <span className="sr-only">{name}</span>
-                              </span>
-                            )
-                          })}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 tone-text text-right font-display text-lg font-extrabold tabular-nums">
-                        {s.periodPoints}
-                      </td>
-                      {canTeach && (
-                        <td className="py-2 pr-3 text-right">
-                          {rewardable.has(s.classId) && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openReward(s)}
-                              aria-label={`${s.name}ga ball berish yoki ayirish`}
-                              title="Ball berish yoki ayirish"
-                            >
-                              <Plus size={14} aria-hidden /> <span className="max-sm:hidden">Ball</span>
-                            </Button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          )}
-
-          <details className="group mt-5 rounded-xl border border-transparent bg-white shadow-card dark:border-edge dark:bg-surface">
+          <details className="group rounded-xl border border-transparent bg-white shadow-card dark:border-edge dark:bg-surface">
             <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-display text-lg font-bold text-gray-900 dark:text-white">
               Ballar qanday yig‘iladi
               <ChevronDown size={20} className="text-gray-500 transition-transform group-open:rotate-180" aria-hidden />
             </summary>
-            <div className="grid gap-8 border-t border-gray-200 px-5 py-5 md:grid-cols-3 dark:border-edge">
+            <div className="grid gap-6 border-t border-gray-200 px-5 py-5 md:max-xl:grid-cols-3 dark:border-edge">
               <div>
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Jurnaldan</h3>
                 <dl className="mt-2 divide-y divide-gray-200 text-sm dark:divide-edge">
@@ -338,7 +257,93 @@ export default function LeaderboardPage() {
               </div>
             </div>
           </details>
-        </>
+          </div>
+
+          {rest.length > 0 && (
+            <Card className="overflow-hidden">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50 text-left text-[13px] text-gray-600 dark:border-edge dark:bg-surface-2 dark:text-gray-300">
+                    <th className="w-10 py-2.5 pl-4 text-right font-medium">O‘rin</th>
+                    <th className="px-3 py-2.5 font-medium">O‘quvchi</th>
+                    <th className="hidden px-3 py-2.5 font-medium sm:table-cell xl:max-2xl:hidden">Unvon</th>
+                    <th className="hidden px-3 py-2.5 font-medium md:table-cell">Nishonlar</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Ball</th>
+                    {canTeach && (
+                      <th className="w-12 py-2.5 pr-3">
+                        <span className="sr-only">Amal</span>
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rest.map((s, i) => (
+                    <tr
+                      key={s.id}
+                      className="border-b border-gray-200 last:border-0 hover:bg-primary-50 dark:border-edge dark:hover:bg-surface-2"
+                    >
+                      <td className="py-2 pl-4 text-right text-gray-500 tabular-nums dark:text-gray-400">
+                        {i + 1 + honoured.length}
+                      </td>
+                      <td className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => setViewingId(s.id)}
+                          className="group flex w-full cursor-pointer items-center gap-2.5 text-left"
+                        >
+                          <Avatar name={s.name} size="sm" className="max-sm:hidden" />
+                          <span className="min-w-0 leading-tight">
+                            <span className="block font-semibold text-gray-900 group-hover:text-primary-600 group-hover:underline dark:text-gray-100 dark:group-hover:text-primary-300">
+                              {s.name}
+                            </span>
+                            <span className="text-[13px] text-gray-500 dark:text-gray-400">{className(s.classId)} sinf</span>
+                            <span aria-hidden className="mt-1 block h-1.5 w-32 overflow-hidden rounded-full bg-gray-100 sm:w-48 dark:bg-surface-4">
+                              <span className="tone-bar bar-grow block h-full rounded-full" style={{ width: `${Math.max(0, (s.periodPoints / best) * 100)}%` }} />
+                            </span>
+                          </span>
+                        </button>
+                      </td>
+                      <td className="hidden px-3 py-2 sm:table-cell xl:max-2xl:hidden">
+                        <RankBadge rank={rankFor(s.points)} />
+                      </td>
+                      <td className="hidden px-3 py-2 text-[13px] text-gray-700 md:table-cell dark:text-gray-300">
+                        <span className="flex gap-1.5">
+                          {s.badges.map((b) => {
+                            const name = badgeDefs.find((d) => d.id === b)?.name ?? b
+                            return (
+                              <span key={b} title={name}>
+                                <Medal {...badgeLook(b)} metal="gold" size={34} still />
+                                <span className="sr-only">{name}</span>
+                              </span>
+                            )
+                          })}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 tone-text text-right font-display text-lg font-extrabold tabular-nums">
+                        {s.periodPoints}
+                      </td>
+                      {canTeach && (
+                        <td className="py-2 pr-3 text-right">
+                          {rewardable.has(s.classId) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openReward(s)}
+                              aria-label={`${s.name}ga ball berish yoki ayirish`}
+                              title="Ball berish yoki ayirish"
+                            >
+                              <Plus size={14} aria-hidden /> <span className="max-sm:hidden">Ball</span>
+                            </Button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          )}
+        </div>
       )}
 
       <StudentProfileModal

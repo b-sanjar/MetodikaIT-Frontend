@@ -3,7 +3,8 @@ import { Trash2, UserPen } from 'lucide-react'
 import * as api from '../services/api'
 import Button from './Button'
 import Modal from './Modal'
-import { Field, Input, Select } from './Field'
+import { Field, Select } from './Field'
+import NameInput from './NameInput'
 import type { ClassGroup, Student } from '../types'
 
 interface Props {
@@ -86,7 +87,7 @@ export default function StudentEditModal({ student, classes, onClose, onSaved, o
     <Modal open title="O‘quvchini tahrirlash" subtitle={student.name} icon={<UserPen size={20} />} onClose={onClose}>
       <form onSubmit={save} className="flex flex-col gap-4" noValidate>
         <Field label="Familiya va ism" htmlFor="student-name">
-          <Input id="student-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <NameInput id="student-name" value={name} onChange={setName} />
         </Field>
         <Field label="Sinf" htmlFor="student-class">
           <Select id="student-class" value={classId} onChange={(e) => setClassId(e.target.value)}>

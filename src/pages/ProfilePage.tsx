@@ -110,11 +110,11 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader title="Profil" />
 
       <form onSubmit={submit} className="flex flex-col gap-6">
-        <Card className="divide-y divide-gray-200 dark:divide-edge">
+        <Card className="grid divide-gray-200 max-lg:divide-y lg:grid-cols-[1fr_1.3fr_1.3fr] lg:divide-x dark:divide-edge">
           <div className="flex items-center gap-5 p-5 sm:p-6">
             <button
               type="button"

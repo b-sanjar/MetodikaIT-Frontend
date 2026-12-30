@@ -89,6 +89,15 @@ export interface ClassOverview {
   trend: number[]
 }
 
+export interface Attention {
+  studentId: string
+  classId: string
+  average: number | null
+  absences: number
+  /** The gravest reason first */
+  reasons: ('low' | 'falling' | 'absent')[]
+}
+
 export interface JournalOverview {
   schoolYear: number
   quarter: number
@@ -104,6 +113,10 @@ export interface JournalOverview {
     average: number | null
     absent: number
   }[]
+  /** Students to talk to, the most urgent first */
+  attention: Attention[]
+  /** Every day of the quarter a lesson was held */
+  activity: { date: string; lessons: number; grades: number; absences: number }[]
 }
 
 export interface PublicStudentData {

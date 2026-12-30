@@ -10,13 +10,20 @@ import Card from '../components/Card'
 import ClassBadge from '../components/ClassBadge'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import NameInput from '../components/NameInput'
 import RankGem from '../components/RankGem'
+import Segmented from '../components/Segmented'
+import StudentCard from '../components/StudentCard'
 import StudentEditModal from '../components/StudentEditModal'
 import StudentProfileModal from '../components/StudentProfileModal'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import { positionOf, rankFor } from '../utils/gamification'
 import type { Student } from '../types'
+import { byClass, classLabel } from '../utils/classes'
+
+const VIEW_KEY = 'mit:students_view'
+type View = 'cards' | 'list'
 
 interface FormState {
   name: string
@@ -28,12 +35,18 @@ const COPY_BUTTON =
 
 export default function StudentsPage() {
   const { isAdmin, user } = useAuth()
+  // The open profile (and the class to start with) are in the address, so the quick search and the home page can link to it.
+  const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
-  const [classFilter, setClassFilter] = useState('all')
+  const [classFilter, setClassFilter] = useState(() => params.get('class') ?? 'all')
+  const [view, setView] = useState<View>(() => {
+    const saved = localStorage.getItem(VIEW_KEY)
+    if (saved === 'cards' || saved === 'list') return saved
+    // On a phone the cards of a whole school are a long way to scroll
+    return window.innerWidth < 640 ? 'list' : 'cards'
+  })
   const [form, setForm] = useState<FormState | null>(null)
   const [editing, setEditing] = useState<Student | null>(null)
-  // The open profile is in the address, so the quick search and the home page can link to it.
-  const [params, setParams] = useSearchParams()
   const viewingId = params.get('student')
   const setViewingId = (id: string | null) => setParams(id ? { student: id } : {}, { replace: true })
   const [copied, setCopied] = useState<string | null>(null)
@@ -86,6 +99,11 @@ export default function StudentsPage() {
     return c ? `${c.grade}-«${c.letter}»` : '—'
   }
 
+  const groups = [...[...data.classes].sort(byClass), undefined].flatMap((klass) => {
+    const students = filtered.filter((s) => (klass ? s.classId === klass.id : !classOf(s.classId)))
+    return students.length ? [{ klass, students }] : []
+  })
+
   const viewing = data.students.find((s) => s.id === viewingId) ?? null
 
   const submit = async (e: FormEvent) => {
@@ -127,7 +145,7 @@ export default function StudentsPage() {
         }
       >
         <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+          <div className="relative flex-1 lg:max-w-xl">
             <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400" aria-hidden />
             <Input
               value={query}
@@ -137,6 +155,19 @@ export default function StudentsPage() {
               className="pl-10.5"
             />
           </div>
+          <Segmented
+            label="Ko‘rinish"
+            value={view}
+            onChange={(v) => {
+              localStorage.setItem(VIEW_KEY, v)
+              setView(v)
+            }}
+            options={[
+              { value: 'cards', label: 'Kartalar' },
+              { value: 'list', label: 'Ro‘yxat' },
+            ]}
+            className="max-sm:order-last"
+          />
           <Select aria-label="Sinf" value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="sm:w-52!">
             <option value="all">Barcha sinflar</option>
             {user?.role === 'teacher' && manageableClasses.length > 0 ? (
@@ -169,7 +200,32 @@ export default function StudentsPage() {
         </div>
       </PageHeader>
 
-      {!filtered.length ? (
+      {view === 'cards' && filtered.length > 0 ? (
+        <div className="flex flex-col gap-6">
+          {groups.map(({ klass, students }) => (
+            <section key={klass?.id ?? 'none'} aria-label={klass ? `${classLabel(klass)} sinf` : 'Sinfsiz'}>
+              <h2 className="relative mb-3 flex w-fit items-center gap-3 rounded-xl bg-white py-1.5 pr-4 pl-1.5 shadow-card dark:bg-surface-2">
+                {klass && <ClassBadge klass={klass} className="h-9 min-w-15 px-2.5 text-base" />}
+                <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">{students.length} o‘quvchi</span>
+              </h2>
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16.5rem),1fr))] gap-3">
+                {students.map((s) => (
+                  <li key={s.id}>
+                    <StudentCard
+                      student={s}
+                      klass={klass}
+                      copied={copied}
+                      onCopy={copy}
+                      onOpen={() => setViewingId(s.id)}
+                      onEdit={canManageClass(s.classId) ? () => setEditing(s) : undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : !filtered.length ? (
         <Card>
           <EmptyState title="O‘quvchi topilmadi" hint="Ismni yoki sinfni o‘zgartirib ko‘ring." />
         </Card>
@@ -300,14 +356,8 @@ export default function StudentsPage() {
       <Modal open={form !== null} title="O‘quvchi qo‘shish" onClose={() => setForm(null)}>
         {form && (
           <form onSubmit={submit} className="flex flex-col gap-4">
-            <Field label="Familiya va ism">
-              <Input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Aliyev Vali"
-                required
-                autoFocus
-              />
+            <Field label="Familiya va ism" htmlFor="new-student-name">
+              <NameInput id="new-student-name" value={form.name} onChange={(name) => setForm({ ...form, name })} />
             </Field>
             <Field label="Sinf">
               <Select value={form.classId} onChange={(e) => setForm({ ...form, classId: e.target.value })}>

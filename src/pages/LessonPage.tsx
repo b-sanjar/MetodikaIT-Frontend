@@ -5,6 +5,7 @@ import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
+import { cn } from '../utils/cn'
 import { formatDateLong, todayISO } from '../utils/format'
 import Button from '../components/Button'
 import Card from '../components/Card'
@@ -111,9 +112,21 @@ function PrintDoc({ lesson }: { lesson: Lesson }) {
   )
 }
 
-function Section({ title, empty, children }: { title: string; empty?: boolean; children: ReactNode }) {
+/** The player's address for a YouTube link, so the video plays on the page itself. */
+function youtubeEmbed(url: string): string | null {
+  const id = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/)?.[1]
+  return id ? `https://www.youtube-nocookie.com/embed/${id}` : null
+}
+
+/** `aside`: a short part in a card of its own */
+function Section({ title, empty, aside, children }: { title: string; empty?: boolean; aside?: boolean; children: ReactNode }) {
   return (
-    <section className="grid gap-x-8 gap-y-2 border-b border-gray-200 py-6 first:pt-0 last:border-0 last:pb-0 md:grid-cols-[10rem_1fr] dark:border-edge">
+    <section
+      className={cn(
+        'grid gap-x-8 gap-y-2',
+        !aside && 'border-b border-gray-200 py-6 first:pt-0 last:border-0 last:pb-0 md:grid-cols-[11rem_1fr] dark:border-edge',
+      )}
+    >
       <h2 className="star-title font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">{title}</h2>
       <div className="max-w-[70ch] text-[15px] leading-relaxed text-gray-700 dark:text-gray-200">
         {empty ? <p className="text-gray-500 dark:text-gray-400">Hali yozilmagan</p> : children}
@@ -141,6 +154,8 @@ export default function LessonPage() {
 
   if (loading) return <PageState><Spinner /></PageState>
   if (error || !lesson) return <PageState><ErrorState message={error ?? 'Dars topilmadi'} onRetry={reload} /></PageState>
+
+  const embed = youtubeEmbed(lesson.videoUrl)
 
   const canDelete = isAdmin || user?.id === lesson.authorId
   // The author, or any teacher of the same subject
@@ -263,76 +278,93 @@ export default function LessonPage() {
         </div>
       </PageHeader>
 
-      <Card className="p-5 sm:p-8">
-        <Section title="Dars maqsadi" empty={!lesson.objective}>
-          <p>{lesson.objective}</p>
-        </Section>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,30rem)]">
+        <Card className="p-5 sm:p-8">
+            <Section title="Dars maqsadi" empty={!lesson.objective}>
+              <p>{lesson.objective}</p>
+            </Section>
 
-        <Section title="Kerakli jihozlar" empty={!lesson.equipment.length}>
-          <p>{lesson.equipment.join(', ')}</p>
-        </Section>
+            <Section title="Nazariy qism" empty={!lesson.theory.length}>
+              <div className="space-y-3">
+                {lesson.theory.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </div>
+            </Section>
 
-        <Section title="Nazariy qism" empty={!lesson.theory.length}>
-          <div className="space-y-3">
-            {lesson.theory.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Video">
-          {lesson.videoUrl ? (
-            <a
-              href={lesson.videoUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="block font-medium break-all text-primary-600 underline underline-offset-3 hover:text-primary-700 dark:text-primary-300"
-            >
-              {lesson.videoUrl}
-            </a>
-          ) : (
-            <p className="text-gray-500 dark:text-gray-400">Video biriktirilmagan</p>
-          )}
-          {canEdit && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              onClick={() => {
-                setVideoInput(lesson.videoUrl)
-                setSaveError(null)
-                setVideoModal(true)
-              }}
-            >
-              {lesson.videoUrl ? 'Havolani o‘zgartirish' : 'Video biriktirish'}
-            </Button>
-          )}
-        </Section>
-
-        <Section title="Amaliy topshiriqlar" empty={!lesson.practice.length}>
-          <ol className="list-decimal space-y-2 pl-5 marker:font-bold marker:text-primary-600 dark:marker:text-primary-300">
-            {lesson.practice.map((p, i) => (
-              <li key={i} className="pl-1.5">
-                {p}
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        <Section title="Uy vazifasi" empty={!lesson.homework}>
-          <p>{lesson.homework}</p>
-        </Section>
-
-        <Section title="Kutilgan natijalar" empty={!lesson.outcomes.length}>
-          <ul className="space-y-2">
-            {lesson.outcomes.map((o) => (
-              <li key={o} className="flex items-start gap-2.5">
-                <Check size={17} className="mt-1 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden /> {o}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      </Card>
+            <Section title="Amaliy topshiriqlar" empty={!lesson.practice.length}>
+              <ol className="list-decimal space-y-2 pl-5 marker:font-bold marker:text-primary-600 dark:marker:text-primary-300">
+                {lesson.practice.map((p, i) => (
+                  <li key={i} className="pl-1.5">
+                    {p}
+                  </li>
+                ))}
+              </ol>
+            </Section>
+        </Card>
+        <div className="grid gap-5 md:max-xl:grid-cols-2">
+          <Card className="tone-violet p-5">
+            <Section aside title="Video">
+              {embed && (
+                <iframe
+                  src={embed}
+                  title={`${lesson.title}: video`}
+                  loading="lazy"
+                  allow="fullscreen; picture-in-picture"
+                  className="mb-3 aspect-video w-full rounded-xl"
+                />
+              )}
+              {lesson.videoUrl ? (
+                <a
+                  href={lesson.videoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block font-medium break-all text-primary-600 underline underline-offset-3 hover:text-primary-700 dark:text-primary-300"
+                >
+                  {lesson.videoUrl}
+                </a>
+              ) : (
+                <p className="text-gray-500 dark:text-gray-400">Video biriktirilmagan</p>
+              )}
+              {canEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => {
+                    setVideoInput(lesson.videoUrl)
+                    setSaveError(null)
+                    setVideoModal(true)
+                  }}
+                >
+                  {lesson.videoUrl ? 'Havolani o‘zgartirish' : 'Video biriktirish'}
+                </Button>
+              )}
+            </Section>
+          </Card>
+          <Card className="tone-teal p-5">
+            <Section aside title="Kerakli jihozlar" empty={!lesson.equipment.length}>
+              <p>{lesson.equipment.join(', ')}</p>
+            </Section>
+          </Card>
+          <Card className="tone-orange p-5">
+            <Section aside title="Uy vazifasi" empty={!lesson.homework}>
+              <p>{lesson.homework}</p>
+            </Section>
+          </Card>
+          <Card className="tone-green p-5">
+            <Section aside title="Kutilgan natijalar" empty={!lesson.outcomes.length}>
+              <ul className="space-y-2">
+                {lesson.outcomes.map((o) => (
+                  <li key={o} className="flex items-start gap-2.5">
+                    <Check size={17} className="mt-1 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden /> {o}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          </Card>
+        </div>
+      </div>
 
       <Modal
         open={edit !== null}

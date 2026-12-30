@@ -1,10 +1,33 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { AlertCircle, Check, Clock3, Crown, FileCheck, Pencil, Trash2, UserPen, X } from 'lucide-react'
 import Avatar from '../Avatar'
-import type { JournalColumn, JournalEntry, Student } from '../../types'
+import type { Attendance, JournalColumn, JournalEntry, Student } from '../../types'
 import { cn } from '../../utils/cn'
 import { formatDateShort } from '../../utils/format'
 import { GRADE_TONES, type StudentQuarterGrade } from './grades'
+
+/** What one key sets in a cell */
+export interface QuickMark {
+  grade?: number
+  attendance?: Attendance
+}
+
+const KEYS: Record<string, QuickMark> = {
+  2: { grade: 2 },
+  3: { grade: 3 },
+  4: { grade: 4 },
+  5: { grade: 5 },
+  k: { attendance: 'keldi' },
+  s: { attendance: 'sababli' },
+  n: { attendance: 'sababsiz' },
+}
+
+const ARROWS: Record<string, [row: number, col: number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+}
 
 interface Props {
   students: Student[]
@@ -14,6 +37,8 @@ interface Props {
   leaderId?: string | null
   canGrade: boolean
   onCell: (student: Student, column: JournalColumn) => void
+  /** A grade or attendance given from the keyboard, without opening the editor */
+  onQuickMark: (student: Student, column: JournalColumn, mark: QuickMark) => void
   onEditColumn: (column: JournalColumn) => void
   onDeleteColumn: (column: JournalColumn) => void
   onStudent: (student: Student) => void
@@ -49,6 +74,7 @@ export default function JournalGrid({
   leaderId,
   canGrade,
   onCell,
+  onQuickMark,
   onEditColumn,
   onDeleteColumn,
   onStudent,
@@ -62,8 +88,34 @@ export default function JournalGrid({
     if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth
   }, [newest])
 
+  const focusCell = (row: number, col: number) =>
+    scroller.current?.querySelector<HTMLElement>(`[data-cell="${row}:${col}"]`)?.focus()
+
+  // Like a spreadsheet: arrows move, a key marks and goes on to the next student.
+  const onKey = (e: KeyboardEvent, row: number, col: number) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const arrow = ARROWS[e.key]
+    const mark = KEYS[e.key.toLowerCase()]
+    if (!arrow && !mark) return
+    e.preventDefault()
+    if (arrow) return focusCell(row + arrow[0], col + arrow[1])
+    onQuickMark(students[row], columns[col], mark)
+    focusCell(row + 1, col)
+  }
+
+  const summaries = columns.map((col) => {
+    const entries = students.flatMap((s) => entryFor(s.id, col.id) ?? [])
+    const grades = entries.flatMap((e) => (e.grade ? [e.grade] : []))
+    return {
+      average: grades.length ? grades.reduce((a, b) => a + b, 0) / grades.length : null,
+      absent: entries.filter((e) => ['kelmadi', 'sababli', 'sababsiz'].includes(e.attendance)).length,
+    }
+  })
+  const quarterAverages = students.flatMap((s) => quarterGrades.get(s.id)?.computed?.average ?? [])
+  const foot = 'sticky bottom-0 border-t border-gray-200 bg-gray-50 px-1.5 py-1.5 text-center dark:border-edge dark:bg-surface-2'
+
   return (
-    <div ref={scroller} className="max-h-[calc(100dvh-8rem)] overflow-auto overscroll-x-contain">
+    <div ref={scroller} className="overflow-auto overscroll-x-contain max-lg:max-h-[calc(100dvh-8rem)] lg:min-h-0 lg:flex-1">
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr>
@@ -123,20 +175,21 @@ export default function JournalGrid({
           </tr>
         </thead>
         <tbody>
-          {students.map((s) => {
+          {students.map((s, row) => {
             const qg = quarterGrades.get(s.id)
             const shown = qg?.override ?? qg?.computed?.grade ?? null
             return (
               <tr key={s.id} className="group">
-                <td className="sticky left-0 z-10 border-r border-r-gray-200 dark:border-r-edge border-b border-b-gray-200 bg-white px-3 py-1.5 group-hover:bg-primary-50 sm:px-4 dark:border-b-edge dark:bg-surface dark:group-hover:bg-surface-3">
+                <td className="sticky left-0 z-10 border-r border-r-gray-200 dark:border-r-edge border-b border-b-gray-200 bg-white px-3 py-1 group-hover:bg-primary-50 sm:px-4 dark:border-b-edge dark:bg-surface dark:group-hover:bg-surface-3">
                   <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => onStudent(s)}
                     className="flex w-full min-w-0 items-center gap-2.5 rounded text-left"
                   >
+                    <span className="w-5 shrink-0 text-right text-[13px] text-gray-500 tabular-nums max-sm:hidden dark:text-gray-400">{row + 1}</span>
                     <span className="hidden shrink-0 sm:inline-flex">
-                      <Avatar name={s.name} size="sm" />
+                      <Avatar name={s.name} size="sm" className="h-8! w-8!" />
                     </span>
                     <span className="min-w-0 text-sm leading-tight font-medium sm:truncate text-gray-900 hover:text-primary-600 hover:underline dark:text-gray-100 dark:hover:text-primary-400">
                       {s.name}
@@ -153,25 +206,27 @@ export default function JournalGrid({
                   </div>
                 </td>
 
-                {columns.map((col) => {
+                {columns.map((col, colIndex) => {
                   const entry = entryFor(s.id, col.id)
                   const absent = entry?.attendance === 'kelmadi' || entry?.attendance === 'sababsiz'
                   return (
                     <td
                       key={col.id}
                       className={cn(
-                        'border-b border-gray-200 px-1.5 py-2 text-center group-hover:bg-primary-50 dark:border-edge dark:group-hover:bg-surface-3',
+                        'border-b border-gray-200 px-1.5 py-1 text-center group-hover:bg-primary-50 dark:border-edge dark:group-hover:bg-surface-3',
                         col.lessonType === 'control' && 'bg-purple-50/60 dark:bg-[#211e42]',
                       )}
                     >
                       <button
                         type="button"
                         onClick={() => onCell(s, col)}
+                        onKeyDown={(e) => onKey(e, row, colIndex)}
+                        data-cell={`${row}:${colIndex}`}
                         disabled={!canGrade}
                         aria-label={`${s.name}, ${formatDateShort(col.date)}: ${cellLabel(entry, canGrade)}`}
                         title={cellLabel(entry, canGrade)}
                         className={cn(
-                          'relative inline-flex h-9 min-w-10 items-center justify-center gap-0.5 rounded-md px-1.5 font-bold tabular-nums',
+                          'relative inline-flex h-9 w-full max-w-20 min-w-10 scroll-my-24 scroll-mr-24 scroll-ml-64 items-center justify-center gap-0.5 rounded-md px-1.5 font-bold tabular-nums',
                           canGrade && 'cursor-pointer hover:outline-2 hover:outline-primary-500 dark:hover:outline-primary-400',
                           entry?.attendance === 'sababli'
                             ? 'bg-sky-100 text-[13px] text-sky-800 dark:bg-sky-400/20 dark:text-sky-200'
@@ -208,26 +263,26 @@ export default function JournalGrid({
                   )
                 })}
 
-                <td className="sticky right-0 z-10 border-b border-l border-gray-200 bg-white px-1 py-1.5 text-center group-hover:bg-primary-50 dark:border-edge dark:bg-surface dark:group-hover:bg-surface-3">
+                <td className="sticky right-0 z-10 border-b border-l border-gray-200 bg-white px-1 py-1 text-center group-hover:bg-primary-50 dark:border-edge dark:bg-surface dark:group-hover:bg-surface-3">
                   <button
                     type="button"
                     onClick={() => onQuarterGrade(s)}
                     className={cn(
-                      'inline-flex min-w-12 flex-col items-center rounded-md px-1.5 py-0.5',
+                      'inline-flex min-w-12 items-center justify-center gap-2 rounded-md px-1.5 max-sm:flex-col max-sm:gap-0',
                       canGrade && 'cursor-pointer hover:outline-2 hover:outline-primary-500 dark:hover:outline-primary-400',
                     )}
                     aria-label={`${s.name}: chorak bahosi ${shown ?? 'yo‘q'}`}
                   >
                     <span
                       className={cn(
-                        'inline-flex h-9 min-w-9 items-center justify-center rounded-md px-1 text-base font-extrabold tabular-nums ring-[1.5px] ring-current ring-inset',
+                        'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-1 text-base font-extrabold tabular-nums ring-[1.5px] ring-current ring-inset',
                         shown ? GRADE_TONES[shown] : 'text-gray-400 ring-0',
                       )}
                     >
                       {shown ?? '–'}
                     </span>
                     {(qg?.override || qg?.computed) && (
-                      <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
+                      <span className="text-[13px] tabular-nums text-gray-500 max-sm:text-[11px] dark:text-gray-400">
                         {qg.override ? 'qo‘lda' : qg.computed!.average.toFixed(2)}
                       </span>
                     )}
@@ -237,6 +292,24 @@ export default function JournalGrid({
             )
           })}
         </tbody>
+        {columns.length > 0 && (
+          <tfoot>
+            <tr>
+              <th className={cn(foot, 'left-0 z-20 border-r border-r-gray-200 px-3 text-left! text-xs font-semibold text-gray-600 sm:px-4 dark:border-r-edge dark:text-gray-300')}>
+                Sinf o‘rtachasi
+              </th>
+              {summaries.map(({ average, absent }, i) => (
+                <td key={columns[i].id} className={foot}>
+                  <span className="block text-sm font-extrabold text-gray-900 dark:text-white">{average?.toFixed(2) ?? '–'}</span>
+                  <span className="block text-[11px] text-gray-500 dark:text-gray-400">{absent ? `${absent} yo‘q` : 'hamma bor'}</span>
+                </td>
+              ))}
+              <td className={cn(foot, 'right-0 z-20 border-l text-sm font-extrabold text-gray-900 dark:text-white')}>
+                {quarterAverages.length ? (quarterAverages.reduce((a, b) => a + b, 0) / quarterAverages.length).toFixed(2) : '–'}
+              </td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   )

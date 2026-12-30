@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import {
   Atom,
   BookOpen,
@@ -25,7 +25,6 @@ import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
-import { cn } from '../utils/cn'
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Code,
@@ -155,53 +154,42 @@ export default function SubjectsPage() {
           <EmptyState title="Hali fan qo‘shilmagan" hint="«Fan qo‘shish» tugmasi bilan birinchi fanni kiriting." />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <ul>
-            {subjects.map((sub) => {
-              const Icon = ICON_MAP[sub.icon] || BookOpen
-              return (
-                <li
-                  key={sub.id}
-                  className={cn(
-                    'flex items-center gap-3.5 border-b border-gray-200 py-3.5 pr-2 pl-4 last:border-0 sm:gap-5 sm:pr-3 sm:pl-5 dark:border-edge',
-                    `tone-${COLOR_TONES[sub.color] ?? 'lapis'}`,
-                  )}
-                >
-                  <span
-                    className="tone-fill flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-white"
-                  >
-                    <Icon size={24} aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">{sub.name}</h2>
-                    {sub.description && (
-                      <p className="line-clamp-2 text-sm text-gray-600 dark:text-gray-300">{sub.description}</p>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4 xl:min-h-[min(calc(100dvh-12rem),42rem)] xl:auto-rows-fr">
+          {subjects.map((sub, i) => {
+            const Icon = ICON_MAP[sub.icon] || BookOpen
+            return (
+              <li key={sub.id} className="tile-in" style={{ '--i': i } as CSSProperties}>
+                <article className={`tile card-hover on-hero group relative isolate flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 tone-${COLOR_TONES[sub.color] ?? 'lapis'}`}>
+                  <Icon size={150} strokeWidth={1.1} aria-hidden className="absolute -right-6 -bottom-7 -z-10 opacity-20 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-8" />
+                  <div className="flex items-start gap-3">
+                    <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight font-extrabold">{sub.name}</h2>
+                    {isAdmin && (
+                      <span className="tile-actions -mt-1">
+                        <RowActions
+                          name={sub.name}
+                          onEdit={() => openEdit(sub)}
+                          onDelete={() => {
+                            setRemoving(sub)
+                            setActionError(null)
+                          }}
+                        />
+                      </span>
                     )}
-                    <p className="mt-0.5 text-sm text-gray-500 sm:hidden dark:text-gray-400">
-                      {sub.teacherCount ?? 0} o‘qituvchi, {sub.lessonCount ?? 0} dars
-                    </p>
                   </div>
-                  <span className="hidden w-28 text-right text-sm text-gray-600 sm:block dark:text-gray-300">
-                    <Num value={sub.teacherCount ?? 0} className="inline-block text-xl" /> o‘qituvchi
-                  </span>
-                  <span className="hidden w-20 text-right text-sm text-gray-600 sm:block dark:text-gray-300">
-                    <Num value={sub.lessonCount ?? 0} className="inline-block text-xl" /> dars
-                  </span>
-                  {isAdmin && (
-                    <RowActions
-                      name={sub.name}
-                      onEdit={() => openEdit(sub)}
-                      onDelete={() => {
-                        setRemoving(sub)
-                        setActionError(null)
-                      }}
-                    />
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
+                  {sub.description && <p className="mt-1.5 max-w-[34ch] text-sm leading-snug">{sub.description}</p>}
+                  <p className="mt-auto flex gap-6 pt-5">
+                    <span>
+                      <Num value={sub.lessonCount ?? 0} className="text-3xl" /> dars
+                    </span>
+                    <span>
+                      <Num value={sub.teacherCount ?? 0} className="text-3xl" /> o‘qituvchi
+                    </span>
+                  </p>
+                </article>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       {/* Add / Edit Subject Modal */}

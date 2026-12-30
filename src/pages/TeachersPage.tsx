@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useFetch } from '../hooks/useFetch'
@@ -181,52 +181,57 @@ export default function TeachersPage() {
           />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <ul>
-            {filteredTeachers.map((t) => (
-              <li key={t.id} className="flex items-start gap-3.5 py-4 pr-2 pl-4 sm:gap-5 sm:pr-3 sm:pl-5 border-b border-gray-200 last:border-0 dark:border-edge">
-                <Avatar name={t.name} photo={t.photo} size="md" />
-                <div className="grid min-w-0 flex-1 gap-x-6 gap-y-1.5 text-sm md:grid-cols-[1.3fr_1fr_1fr]">
-                  <div className="min-w-0">
-                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t.name}</h2>
-                    <p className="text-gray-600 dark:text-gray-300">{subjectNames(t)}</p>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
+          {filteredTeachers.map((t, i) => (
+            <li key={t.id} className="tile-in" style={{ '--i': i } as CSSProperties}>
+              <Card hover className="flex h-full flex-col rounded-2xl! p-5">
+                <div className="flex items-start gap-4">
+                  <Avatar name={t.name} photo={t.photo} size="lg" className="h-18! w-18! text-xl!" />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-display text-lg leading-tight font-bold text-gray-900 dark:text-white">{t.name}</h2>
+                    <p className="tone-text mt-0.5 text-sm font-semibold">{subjectNames(t)}</p>
                   </div>
-                  <div className="min-w-0 text-gray-600 dark:text-gray-300">
-                    {t.phone && <p>{t.phone}</p>}
-                    {t.email && <p className="break-words">{t.email}</p>}
-                    {isAdmin && (
-                      <p className="break-words">
-                        <span className="text-gray-500 dark:text-gray-400">Login</span> {t.login}
-                      </p>
-                    )}
-                  </div>
-                  <p className="flex flex-wrap items-start gap-1.5">
-                    {t.classIds.length ? (
-                      data.classes
-                        .filter((c) => t.classIds.includes(c.id))
-                        .map((c) => <ClassBadge key={c.id} klass={c} className="h-8 min-w-14 px-2 text-[13px]" />)
-                    ) : (
-                      <span className="text-gray-500 dark:text-gray-400">Sinf biriktirilmagan</span>
-                    )}
-                  </p>
+                  {isAdmin && (
+                    <RowActions
+                      name={t.name}
+                      onEdit={() => {
+                        setForm({ ...t, password: '', subjectIds: subjectIdsOf(t) })
+                        setActionError(null)
+                      }}
+                      onDelete={() => {
+                        setRemoving(t)
+                        setActionError(null)
+                      }}
+                    />
+                  )}
                 </div>
-                {isAdmin && (
-                  <RowActions
-                    name={t.name}
-                    onEdit={() => {
-                      setForm({ ...t, password: '', subjectIds: subjectIdsOf(t) })
-                      setActionError(null)
-                    }}
-                    onDelete={() => {
-                      setRemoving(t)
-                      setActionError(null)
-                    }}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
+                <dl className="mt-4 space-y-1.5 text-sm">
+                  {[
+                    ['Telefon', t.phone],
+                    ['Email', t.email],
+                    ['Login', isAdmin ? t.login : ''],
+                  ]
+                    .filter(([, value]) => value)
+                    .map(([term, value]) => (
+                      <div key={term} className="flex gap-3">
+                        <dt className="w-16 shrink-0 text-gray-500 dark:text-gray-400">{term}</dt>
+                        <dd className="min-w-0 break-words text-gray-900 dark:text-white">{value}</dd>
+                      </div>
+                    ))}
+                </dl>
+                <p className="mt-auto flex flex-wrap gap-1.5 border-t border-gray-200 pt-4 [dl+&]:mt-4 dark:border-edge">
+                  {t.classIds.length ? (
+                    data.classes
+                      .filter((c) => t.classIds.includes(c.id))
+                      .map((c) => <ClassBadge key={c.id} klass={c} className="h-9 min-w-15 px-2.5 text-sm" />)
+                  ) : (
+                    <span className="text-sm text-gray-500 dark:text-gray-400">Sinf biriktirilmagan</span>
+                  )}
+                </p>
+              </Card>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/* Add / edit */}

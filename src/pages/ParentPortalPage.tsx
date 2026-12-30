@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useQuarter } from '../context/QuarterContext'
 import { useFetch } from '../hooks/useFetch'
 import { currentSchoolYear } from '../utils/schoolYear'
+import { dayTime } from '../utils/sections'
 import Achievements from '../components/Achievements'
 import Brand from '../components/Brand'
 import Button from '../components/Button'
@@ -14,7 +15,7 @@ import AuthLayout from '../layouts/AuthLayout'
 import Segmented from '../components/Segmented'
 import Num from '../components/Num'
 import PointsDelta from '../components/PointsDelta'
-import { Stars } from '../components/Sky'
+import Panorama from '../components/Panorama'
 import StudentQuarterChart from '../components/StudentQuarterChart'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, Spinner } from '../components/States'
@@ -224,11 +225,11 @@ export default function ParentPortalPage() {
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="hero on-hero relative isolate pb-20">
-        <div className="absolute inset-y-0 right-0 left-1/2 -z-10">
-          <Stars count={12} />
+      <header data-time={dayTime()} className="sky on-hero relative isolate pb-24">
+        <div className="absolute inset-0 -z-10">
+          <Panorama section="home" />
         </div>
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 text-white sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 text-white sm:px-6">
           <Brand />
           <div className="flex">
             <button
@@ -246,7 +247,7 @@ export default function ParentPortalPage() {
           </div>
         </div>
 
-        <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-6 sm:pt-6">
+        <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6">
           <h1 className="font-display text-3xl leading-tight font-extrabold text-balance text-white sm:text-4xl">{student.name}</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-white/85">
             <span>{student.className} sinf</span>
@@ -264,7 +265,7 @@ export default function ParentPortalPage() {
         </div>
       </header>
 
-      <main className="relative mx-auto -mt-14 max-w-5xl space-y-5 px-4 pb-10 sm:px-6">
+      <main className="relative mx-auto -mt-14 max-w-7xl space-y-5 px-4 pb-10 sm:px-6">
         {yearReport.loading && !yearReport.data && <div className="stage h-140 rounded-xl" />}
         {yearReport.data && (
           <Achievements

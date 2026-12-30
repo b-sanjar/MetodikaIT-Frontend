@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FileCheck, Plus, Trash2 } from 'lucide-react'
+import { Flower2, FileCheck, Leaf, Plus, Snowflake, Sun, Trash2 } from 'lucide-react'
 import type { Lesson, LessonType } from '../types'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
@@ -8,8 +8,7 @@ import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
 import Button from '../components/Button'
-import Card from '../components/Card'
-import Chip from '../components/Chip'
+import Card, { type Tone } from '../components/Card'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import Segmented from '../components/Segmented'
@@ -21,6 +20,14 @@ const LESSON_TYPES: { value: LessonType; label: string; hint: string }[] = [
   { value: 'standard', label: 'Oddiy dars', hint: 'Nazariya va topshiriqlar' },
   { value: 'control', label: 'Oraliq nazorat', hint: 'BSB yoki ChSB, bahosi 2 baravar' },
   { value: 'practical', label: 'Amaliy ish', hint: 'Laboratoriya va mashqlar' },
+]
+
+// The quarters run from autumn to the edge of summer.
+const SEASONS: { tone: Tone; icon: typeof Leaf }[] = [
+  { tone: 'orange', icon: Leaf },
+  { tone: 'sky', icon: Snowflake },
+  { tone: 'green', icon: Flower2 },
+  { tone: 'gold', icon: Sun },
 ]
 
 export default function GradeDetailPage() {
@@ -68,18 +75,13 @@ export default function GradeDetailPage() {
   // A teacher adds lessons only in their own subjects.
   const ownSubjects = isAdmin ? data.subjects : data.subjects.filter((s) => teacherSubjectIds.includes(s.id))
 
-  // Filter lessons by quarter and optionally by subject
-  const lessons = data.lessons.filter((l) => {
-    const matchesQuarter = l.quarter === quarter
-    const matchesSubject = selectedSubject === 'all' || l.subjectId === selectedSubject
-    return matchesQuarter && matchesSubject
-  })
+  const lessonsOf = (q: number) =>
+    data.lessons.filter((l) => l.quarter === q && (selectedSubject === 'all' || l.subjectId === selectedSubject))
+  const severalSubjects = new Set(data.lessons.map((l) => l.subjectId)).size > 1
 
-  const skills = data.quarters.find((q) => q.quarter === quarter)?.skills ?? []
-
-  const openAdd = () => {
+  const openAdd = (q = quarter) => {
     setNewTitle('')
-    setNewQuarter(quarter)
+    setNewQuarter(q)
     setNewLessonType('standard')
     setSaveError(null)
     setNewSubjectId(ownSubjects[0]?.id ?? '')
@@ -131,7 +133,7 @@ export default function GradeDetailPage() {
         subtitle={`O‘quv yili uchun ${data.lessons.length} ta dars ishlanmasi`}
         actions={
           canTeach && (
-            <Button variant="gold" onClick={openAdd}>
+            <Button variant="gold" onClick={() => openAdd()}>
               <Plus size={18} aria-hidden /> Dars qo‘shish
             </Button>
           )
@@ -139,6 +141,7 @@ export default function GradeDetailPage() {
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Segmented
+            className="xl:hidden"
             label="Chorak"
             value={quarter}
             onChange={setQuarter}
@@ -153,7 +156,7 @@ export default function GradeDetailPage() {
             >
               <option value="all">Barcha fanlar</option>
               {data.subjects.map((sub) => {
-                const count = data.lessons.filter((l) => l.subjectId === sub.id && l.quarter === quarter).length
+                const count = data.lessons.filter((l) => l.subjectId === sub.id).length
                 return (
                   <option key={sub.id} value={sub.id}>
                     {sub.name}
@@ -166,84 +169,108 @@ export default function GradeDetailPage() {
         </div>
       </PageHeader>
 
-      <div className={cn('grid grid-cols-1 items-start gap-5', skills.length > 0 && 'lg:grid-cols-[1fr_300px]')}>
-        {lessons.length === 0 ? (
-          <Card>
-            <EmptyState
-              title={`${quarter}-chorakda hali dars yo‘q`}
-              hint={
-                selectedSubject === 'all'
-                  ? 'Birinchi mavzuni qo‘shing, ishlanma shabloni o‘zi to‘ldiriladi.'
-                  : 'Bu fan bo‘yicha mavzu qo‘shing yoki boshqa fanni tanlang.'
-              }
-              action={canTeach && <Button onClick={openAdd}>Dars qo‘shish</Button>}
-            />
-          </Card>
-        ) : (
-          <Card className="overflow-hidden">
-            <ol>
-              {lessons.map((lesson) => (
-                <li
-                  key={lesson.id}
-                  className="group relative flex items-center gap-3 border-b border-gray-200 pr-2 pl-4 transition-colors last:border-0 hover:bg-primary-50 sm:gap-4 sm:pr-3 sm:pl-5 dark:border-edge dark:hover:bg-surface-2"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center tone-fill rounded-lg text-base font-extrabold text-white tabular-nums">
-                    {lesson.order}
-                  </span>
-                  <div className="min-w-0 flex-1 py-3.5">
-                    <Link
-                      to={`/lessons/${lesson.id}`}
-                      className="text-[15px] font-semibold text-gray-900 after:absolute after:inset-0 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-300"
-                    >
-                      {lesson.title}
-                    </Link>
-                    <p className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] text-gray-500 dark:text-gray-400">
-                      {lesson.lessonType === 'control' && (
-                        <span className="inline-flex items-center gap-1 font-medium text-purple-600 dark:text-purple-300">
-                          <FileCheck size={13} aria-hidden /> Oraliq nazorat
-                        </span>
-                      )}
-                      {lesson.lessonType === 'practical' && (
-                        <span className="font-medium text-cyan-700 dark:text-cyan-300">Amaliy ish</span>
-                      )}
-                      {lesson.subjectName && selectedSubject === 'all' && <span>{lesson.subjectName}</span>}
-                      <span>{lesson.durationMin} daqiqa</span>
-                      {isAdmin && lesson.authorName && <span>{lesson.authorName}</span>}
-                    </p>
+      {/* The whole year side by side; narrower screens show one quarter at a time */}
+      <div className="grid items-start gap-4 xl:grid-cols-4">
+        {SEASONS.map(({ tone, icon: Season }, i) => {
+          const q = i + 1
+          const lessons = lessonsOf(q)
+          const skills = data.quarters.find((info) => info.quarter === q)?.skills ?? []
+          return (
+            <section
+              key={q}
+              aria-label={QUARTER_NAMES[i]}
+              className={cn(`tile-in tone-${tone}`, q !== quarter && 'max-xl:hidden')}
+              style={{ '--i': i } as CSSProperties}
+            >
+              <Card className="overflow-hidden rounded-2xl!">
+                <header className="tile on-hero relative isolate flex items-center gap-3 overflow-hidden px-4 py-3.5 shadow-none!">
+                  <Season size={96} strokeWidth={1.2} aria-hidden className="absolute -top-5 right-8 -z-10 opacity-20" />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-display text-xl leading-tight font-extrabold">{QUARTER_NAMES[i]}</h2>
+                    <p className="text-[13px]">{lessons.length ? `${lessons.length} ta mavzu` : 'Hali mavzu yo‘q'}</p>
                   </div>
-                  {lesson.status !== 'ready' && <Chip tone="amber">Qoralama</Chip>}
-                  {canDelete(lesson) && (
+                  {canTeach && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setDeleteError(null)
-                        setToDelete(lesson)
-                      }}
-                      aria-label={`«${lesson.title}» darsini o‘chirish`}
-                      title="Darsni o‘chirish"
-                      className="relative z-10 shrink-0 cursor-pointer rounded-lg p-2.5 text-gray-400 transition-colors hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-400/20 dark:hover:text-red-300"
+                      onClick={() => openAdd(q)}
+                      aria-label={`${QUARTER_NAMES[i]}ga dars qo‘shish`}
+                      title="Shu chorakka dars qo‘shish"
+                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white/20 transition-colors hover:bg-white/35"
                     >
-                      <Trash2 size={16} aria-hidden />
+                      <Plus size={20} aria-hidden />
                     </button>
                   )}
-                </li>
-              ))}
-            </ol>
-          </Card>
-        )}
+                </header>
 
-        {skills.length > 0 && (
-          <Card tone="violet" className="p-5">
-            <h2 className="star-title font-display text-lg leading-snug font-bold text-gray-900 dark:text-white">
-              Chorak oxirida o‘quvchi biladi
-            </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-gray-700 marker:text-primary-500 dark:text-gray-300">
-              {skills.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
-          </Card>
-        )}
+                {lessons.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                    {selectedSubject === 'all'
+                      ? 'Birinchi mavzuni qo‘shing, ishlanma shabloni o‘zi to‘ldiriladi.'
+                      : 'Bu fan bo‘yicha mavzu yo‘q.'}
+                  </p>
+                ) : (
+                  <ol>
+                    {lessons.map((lesson) => (
+                      <li
+                        key={lesson.id}
+                        className="group relative flex items-center gap-3 border-b border-gray-200 pr-1.5 pl-3 transition-colors last:border-0 hover:bg-[color-mix(in_srgb,var(--tone)_9%,transparent)] dark:border-edge"
+                      >
+                        <span className="tone-fill flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[15px] font-extrabold text-white tabular-nums transition-transform group-hover:scale-110">
+                          {lesson.order}
+                        </span>
+                        <div className="min-w-0 flex-1 py-2.5 leading-snug">
+                          <Link
+                            to={`/lessons/${lesson.id}`}
+                            className="text-sm font-semibold text-gray-900 after:absolute after:inset-0 dark:text-white"
+                          >
+                            {lesson.title}
+                          </Link>
+                          <p className="flex flex-wrap gap-x-3 text-[13px] text-gray-500 dark:text-gray-400">
+                            {lesson.lessonType === 'control' && (
+                              <span className="inline-flex items-center gap-1 font-semibold text-purple-600 dark:text-purple-300">
+                                <FileCheck size={13} aria-hidden /> Oraliq nazorat
+                              </span>
+                            )}
+                            {lesson.lessonType === 'practical' && (
+                              <span className="font-semibold text-cyan-700 dark:text-cyan-300">Amaliy ish</span>
+                            )}
+                            {severalSubjects && selectedSubject === 'all' && lesson.subjectName && <span>{lesson.subjectName}</span>}
+                            {lesson.status !== 'ready' && <span className="font-semibold text-amber-600 dark:text-amber-300">Qoralama</span>}
+                          </p>
+                        </div>
+                        {canDelete(lesson) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null)
+                              setToDelete(lesson)
+                            }}
+                            aria-label={`«${lesson.title}» darsini o‘chirish`}
+                            title="Darsni o‘chirish"
+                            className="relative z-10 shrink-0 cursor-pointer rounded-lg p-2.5 text-gray-400 transition hover:bg-red-100 hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 dark:hover:bg-red-400/20 dark:hover:text-red-300"
+                          >
+                            <Trash2 size={16} aria-hidden />
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                {skills.length > 0 && (
+                  <div className="border-t border-gray-200 px-4 py-3.5 dark:border-edge">
+                    <h3 className="star-title text-sm font-bold text-gray-900 dark:text-white">Chorak oxirida o‘quvchi biladi</h3>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-gray-600 dark:text-gray-300">
+                      {skills.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </Card>
+            </section>
+          )
+        })}
       </div>
 
       {/* New lesson modal */}

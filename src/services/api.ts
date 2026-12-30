@@ -405,7 +405,12 @@ export function getStudentYear(studentId: string, schoolYear: number): Promise<S
 }
 
 export function getJournalOverview(quarter: number): Promise<JournalOverview> {
-  return request<JournalOverview>(`/api/journal/overview?quarter=${quarter}`)
+  return request<JournalOverview>(`/api/journal/overview?quarter=${quarter}`).then((o) => ({
+    ...o,
+    // Missing until the server is updated
+    attention: o.attention ?? [],
+    activity: o.activity ?? [],
+  }))
 }
 
 export function getClassYear(classId: string, schoolYear: number): Promise<ClassYearGrades> {

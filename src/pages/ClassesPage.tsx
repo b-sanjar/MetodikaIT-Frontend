@@ -1,16 +1,20 @@
-import { useState, type FormEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { ClipboardList, Plus, Users } from 'lucide-react'
 import * as api from '../services/api'
 import { GRADES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
+import { rememberJournalClass } from '../hooks/useJournalBoard'
 import { useAuth } from '../context/AuthContext'
+import { useQuarter } from '../context/QuarterContext'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import ClassBadge from '../components/ClassBadge'
 import Modal from '../components/Modal'
 import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
+import { Ornament } from '../components/Sky'
+import Sparkline from '../components/Sparkline'
 import { Field, Input, Select } from '../components/Field'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import type { ClassGroup } from '../types'
@@ -27,19 +31,22 @@ interface FormState {
 
 export default function ClassesPage() {
   const { isAdmin } = useAuth()
+  const { quarter } = useQuarter()
   const [form, setForm] = useState<FormState | null>(null)
   const [removing, setRemoving] = useState<ClassGroup | null>(null)
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, loading, error, reload, setData } = useFetch(async () => {
-    const [classes, teachers, students] = await Promise.all([
+    const [classes, teachers, students, overview] = await Promise.all([
       api.getClasses(),
       api.getTeachers(),
       api.getStudents(),
+      // The page works without the quarter's figures
+      api.getJournalOverview(quarter).catch(() => null),
     ])
-    return { classes, teachers, students }
-  })
+    return { classes, teachers, students, overview }
+  }, [quarter])
 
   if (loading) return <PageState><Spinner /></PageState>
   if (error || !data) return <PageState><ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} /></PageState>
@@ -118,58 +125,89 @@ export default function ClassesPage() {
           <EmptyState title="Hali sinf ochilmagan" hint="Birinchi sinfni qo‘shing, keyin unga o‘quvchi va o‘qituvchi biriktirasiz." />
         </Card>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-          {[...data.classes].sort(byClass).map((c) => {
+        <ul
+          className={cn('flex flex-wrap gap-4', data.classes.length > 4 && '2xl:min-h-[min(calc(100dvh-12rem),46rem)]')}
+          style={{ '--cols': data.classes.length <= 4 ? data.classes.length : Math.ceil(data.classes.length / 2) } as CSSProperties}
+        >
+          {[...data.classes].sort(byClass).map((c, i) => {
             const label = classLabel(c)
+            const info = data.overview?.classes.find((o) => o.classId === c.id)
             return (
-              <li key={c.id}>
-                <Card tone={classTone(c)} className="p-5">
-                  <div className="flex items-center gap-3">
-                    <h2>
-                      <ClassBadge klass={c} />
-                    </h2>
-                    <p className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm text-gray-600 dark:text-gray-300">
-                      <Num value={studentCount(c.id)} className="text-3xl leading-none" /> o‘quvchi
-                    </p>
+              <li
+                key={c.id}
+                className="tile-in min-w-0 flex-[1_1_19rem] 2xl:basis-[calc(100%/var(--cols)-1rem)]"
+                style={{ '--i': i } as CSSProperties}
+              >
+                <article className={`tile card-hover on-hero relative isolate flex h-full flex-col overflow-hidden rounded-2xl p-5 tone-${classTone(c)}`}>
+                  <Ornament className="absolute -right-10 -bottom-12 -z-10 h-48 w-48" />
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="font-display text-5xl leading-none font-extrabold">{label}</h2>
+                      <p className="mt-2 text-sm">{studentCount(c.id)} o‘quvchi</p>
+                    </div>
                     {isAdmin && (
-                      <RowActions
-                        name={`${label} sinf`}
-                        onEdit={() => {
-                          setForm({
-                            id: c.id,
-                            grade: c.grade,
-                            letter: c.letter,
-                            teacherId: c.teacherId ?? '',
-                            tutorId: c.tutorId ?? '',
-                          })
-                          setActionError(null)
-                        }}
-                        onDelete={() => {
-                          setRemoving(c)
-                          setActionError(null)
-                        }}
-                      />
+                      <span className="tile-actions">
+                        <RowActions
+                          name={`${label} sinf`}
+                          onEdit={() => {
+                            setForm({
+                              id: c.id,
+                              grade: c.grade,
+                              letter: c.letter,
+                              teacherId: c.teacherId ?? '',
+                              tutorId: c.tutorId ?? '',
+                            })
+                            setActionError(null)
+                          }}
+                          onDelete={() => {
+                            setRemoving(c)
+                            setActionError(null)
+                          }}
+                        />
+                      </span>
                     )}
                   </div>
-                  <dl className="mt-4 space-y-2 border-t border-gray-200 pt-4 text-sm dark:border-edge">
+
+                  <div className="mt-6 flex items-end gap-6">
+                    <p>
+                      <Num value={info?.average} decimals={2} className="block text-3xl leading-none" />
+                      <span className="mt-1 block text-[13px]">o‘rtacha baho</span>
+                    </p>
+                    <p>
+                      <Num value={info?.attendancePct} suffix="%" className="block text-3xl leading-none" />
+                      <span className="mt-1 block text-[13px]">davomat</span>
+                    </p>
+                    <Sparkline values={info?.trend ?? []} className="ml-auto h-11 min-w-0" />
+                  </div>
+
+                  <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-white/25 pt-3 text-sm">
                     {[
                       ['Rahbari', c.teacherName || teacherName(c.teacherId)],
                       ['Tyutori', c.tutorName || teacherName(c.tutorId)],
                     ].map(([term, value]) => (
-                      <div key={term} className="flex justify-between gap-4">
-                        <dt className="text-gray-500 dark:text-gray-400">{term}</dt>
-                        <dd
-                          className={cn(
-                            'text-right',
-                            value ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400',
-                          )}
-                        >
-                          {value || 'belgilanmagan'}
-                        </dd>
+                      <div key={term} className="min-w-0">
+                        <dt className="text-[13px] text-white/90">{term}</dt>
+                        <dd className={cn('break-words', value && 'font-bold')}>{value || 'belgilanmagan'}</dd>
                       </div>
                     ))}
                   </dl>
-                </Card>
+
+                  <div className="mt-auto flex gap-2 pt-4">
+                    <Link
+                      to="/journal"
+                      onClick={() => rememberJournalClass(c.id)}
+                      className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-white/20 text-sm font-semibold transition-colors hover:bg-white/35"
+                    >
+                      <ClipboardList size={16} aria-hidden /> Jurnal
+                    </Link>
+                    <Link
+                      to={`/students?class=${c.id}`}
+                      className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-white/20 text-sm font-semibold transition-colors hover:bg-white/35"
+                    >
+                      <Users size={16} aria-hidden /> O‘quvchilar
+                    </Link>
+                  </div>
+                </article>
               </li>
             )
           })}
