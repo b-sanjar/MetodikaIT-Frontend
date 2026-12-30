@@ -42,6 +42,8 @@ const GradeDetailPage = lazy(() => import('./pages/GradeDetailPage'))
 const LessonPage = lazy(() => import('./pages/LessonPage'))
 const PresentationPage = lazy(() => import('./pages/PresentationPage'))
 const JournalPage = lazy(() => import('./pages/JournalPage'))
+const SchedulePage = lazy(() => import('./pages/SchedulePage'))
+const BackupsPage = lazy(() => import('./pages/BackupsPage'))
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'))
 const ClassesPage = lazy(() => import('./pages/ClassesPage'))
 const StudentsPage = lazy(() => import('./pages/StudentsPage'))
@@ -82,6 +84,11 @@ function NoTeacher() {
   const { user } = useAuth()
   if (user?.role === 'teacher') return <Navigate to="/" replace />
   return <Outlet />
+}
+
+function AdminOnly() {
+  const { isAdmin } = useAuth()
+  return isAdmin ? <Outlet /> : <Navigate to="/" replace />
 }
 
 function RedirectLessonGrade() {
@@ -136,11 +143,15 @@ export default function App() {
                   <Route path="/lessons/:slug" element={<LessonOrGradeRoute />} />
                   <Route path="/lesson/:id" element={<LessonPage />} />
                   <Route path="/journal" element={<JournalPage />} />
+                  <Route path="/schedule" element={<SchedulePage />} />
                   <Route path="/leaderboard" element={<LeaderboardPage />} />
                   <Route element={<NoTeacher />}>
                     <Route path="/subjects" element={<SubjectsPage />} />
                     <Route path="/classes" element={<ClassesPage />} />
                     <Route path="/teachers" element={<TeachersPage />} />
+                  </Route>
+                  <Route element={<AdminOnly />}>
+                    <Route path="/backups" element={<BackupsPage />} />
                   </Route>
                   <Route path="/students" element={<StudentsPage />} />
                   <Route path="/profile" element={<ProfilePage />} />

@@ -14,6 +14,7 @@ import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
 import RankGem from '../components/RankGem'
 import { Stars } from '../components/Sky'
+import TodayLessons from '../components/schedule/TodayLessons'
 import { GRADE_BAR } from '../components/journal/grades'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
 import { teachesClass } from '../utils/access'
@@ -137,6 +138,7 @@ export default function DashboardPage() {
       </PageHeader>
 
       <div className="flex flex-col gap-4 sm:gap-5">
+        <TodayLessons classes={myClasses} heldToday={data.overview.heldToday} />
         {myClasses.length > 0 ? (
           <ul className="flex flex-wrap gap-3 sm:gap-4">
             {myClasses.map((c, i) => (

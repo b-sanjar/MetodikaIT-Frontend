@@ -5,10 +5,12 @@ import type { Lesson, LessonType } from '../types'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
+import { useSortable, type SortGroups } from '../hooks/useSortable'
 import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
 import Button from '../components/Button'
 import Card, { type Tone } from '../components/Card'
+import DragHandle from '../components/DragHandle'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import Segmented from '../components/Segmented'
@@ -29,6 +31,11 @@ const SEASONS: { tone: Tone; icon: typeof Leaf }[] = [
   { tone: 'green', icon: Flower2 },
   { tone: 'gold', icon: Sun },
 ]
+
+/** While a topic is dragged the numbers already show the new order. */
+function numberOf(lessons: Lesson[], index: number): number {
+  return lessons.slice(0, index + 1).filter((l) => l.subjectId === lessons[index].subjectId).length
+}
 
 export default function GradeDetailPage() {
   const params = useParams()
@@ -51,7 +58,9 @@ export default function GradeDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  const { data, loading, error, reload } = useFetch(async () => {
+  const [sortError, setSortError] = useState<string | null>(null)
+
+  const { data, loading, error, reload, setData } = useFetch(async () => {
     const [lessons, quarters, subjects] = await Promise.all([
       api.getLessonsByGrade(grade),
       api.getQuarterInfos(grade),
@@ -59,6 +68,42 @@ export default function GradeDetailPage() {
     ])
     return { lessons, quarters, subjects }
   }, [grade])
+
+  // Topics are numbered within a subject, so the subjects of a quarter follow each other.
+  const subjectPlace = (id?: string | null) => data?.subjects.findIndex((s) => s.id === id) ?? -1
+  const lessonsOf = (q: number) =>
+    (data?.lessons ?? [])
+      .filter((l) => l.quarter === q && (selectedSubject === 'all' || l.subjectId === selectedSubject))
+      .sort((a, b) => subjectPlace(a.subjectId) - subjectPlace(b.subjectId) || a.order - b.order)
+
+  const saveOrder = async (groups: SortGroups, id: string, group: string) => {
+    if (!data) return
+    const before = data.lessons
+    const moved = before.find((l) => l.id === id)!
+    const places = new Map<string, { quarter: number; order: number }>()
+    for (const [q, ids] of Object.entries(groups)) {
+      ids
+        .filter((i) => (before.find((l) => l.id === i)?.subjectId ?? null) === (moved.subjectId ?? null))
+        .forEach((i, n) => places.set(i, { quarter: Number(q), order: n + 1 }))
+    }
+    const show = (lessons: Lesson[]) => setData((d) => ({ ...d, lessons }))
+    setSortError(null)
+    show(before.map((l) => ({ ...l, ...places.get(l.id) })))
+    try {
+      await api.orderLessons(
+        Number(group),
+        groups[group].filter((i) => places.has(i)),
+      )
+    } catch (err) {
+      setSortError(err instanceof Error ? err.message : 'Tartib saqlanmadi')
+      show(before)
+    }
+  }
+  const { order, listRef, listProps, itemProps, handleProps, draggingId } = useSortable({
+    groups: Object.fromEntries([1, 2, 3, 4].map((q) => [q, lessonsOf(q).map((l) => l.id)])),
+    onSort: saveOrder,
+    ghostClass: 'rounded-xl bg-white dark:bg-surface-2',
+  })
 
   if (loading) return <PageState><Spinner /></PageState>
   if (error || !data) return <PageState><ErrorState message={error ?? 'Ma’lumot topilmadi'} onRetry={reload} /></PageState>
@@ -75,8 +120,6 @@ export default function GradeDetailPage() {
   // A teacher adds lessons only in their own subjects.
   const ownSubjects = isAdmin ? data.subjects : data.subjects.filter((s) => teacherSubjectIds.includes(s.id))
 
-  const lessonsOf = (q: number) =>
-    data.lessons.filter((l) => l.quarter === q && (selectedSubject === 'all' || l.subjectId === selectedSubject))
   const severalSubjects = new Set(data.lessons.map((l) => l.subjectId)).size > 1
 
   const openAdd = (q = quarter) => {
@@ -107,6 +150,9 @@ export default function GradeDetailPage() {
       setSaving(false)
     }
   }
+
+  const canSort = (lesson: Lesson) => isAdmin || (canTeach && teacherSubjectIds.includes(lesson.subjectId ?? ''))
+  const byId = new Map(data.lessons.map((l) => [l.id, l]))
 
   const canDelete = (lesson: Lesson) => isAdmin || user?.id === lesson.authorId
 
@@ -169,16 +215,23 @@ export default function GradeDetailPage() {
         </div>
       </PageHeader>
 
+      {sortError && (
+        <p role="alert" className="relative mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-[#3a1420] dark:text-red-200">
+          {sortError}
+        </p>
+      )}
+
       {/* The whole year side by side; narrower screens show one quarter at a time */}
-      <div className="grid items-start gap-4 xl:grid-cols-4">
+      <div ref={listRef} className="grid items-start gap-4 xl:grid-cols-4">
         {SEASONS.map(({ tone, icon: Season }, i) => {
           const q = i + 1
-          const lessons = lessonsOf(q)
+          const lessons = order[q].flatMap((id) => byId.get(id) ?? [])
           const skills = data.quarters.find((info) => info.quarter === q)?.skills ?? []
           return (
             <section
               key={q}
               aria-label={QUARTER_NAMES[i]}
+              {...listProps(String(q))}
               className={cn(`tile-in tone-${tone}`, q !== quarter && 'max-xl:hidden')}
               style={{ '--i': i } as CSSProperties}
             >
@@ -210,13 +263,15 @@ export default function GradeDetailPage() {
                   </p>
                 ) : (
                   <ol>
-                    {lessons.map((lesson) => (
+                    {lessons.map((lesson, n) => (
                       <li
                         key={lesson.id}
-                        className="group relative flex items-center gap-3 border-b border-gray-200 pr-1.5 pl-3 transition-colors last:border-0 hover:bg-[color-mix(in_srgb,var(--tone)_9%,transparent)] dark:border-edge"
+                        {...itemProps(lesson.id)}
+                        className="group relative flex items-center gap-3 border-b border-gray-200 pr-1.5 pl-3 transition-colors last:border-0 has-[[data-sort-handle]]:pl-1 hover:bg-[color-mix(in_srgb,var(--tone)_9%,transparent)] dark:border-edge"
                       >
+                        {canSort(lesson) && <DragHandle name={lesson.title} className="-mr-3 h-11 w-7" {...handleProps(lesson.id)} />}
                         <span className="tone-fill flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[15px] font-extrabold text-white tabular-nums transition-transform group-hover:scale-110">
-                          {lesson.order}
+                          {draggingId ? numberOf(lessons, n) : lesson.order}
                         </span>
                         <div className="min-w-0 flex-1 py-2.5 leading-snug">
                           <Link

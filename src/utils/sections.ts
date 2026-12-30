@@ -2,15 +2,17 @@
 export type Section =
   | 'home'
   | 'journal'
+  | 'schedule'
   | 'lessons'
   | 'students'
   | 'leaderboard'
   | 'classes'
   | 'teachers'
   | 'subjects'
+  | 'backups'
   | 'profile'
 
-const SECTIONS: Section[] = ['journal', 'lessons', 'students', 'leaderboard', 'classes', 'teachers', 'subjects', 'profile']
+const SECTIONS: Section[] = ['journal', 'schedule', 'lessons', 'students', 'leaderboard', 'classes', 'teachers', 'subjects', 'backups', 'profile']
 
 export function sectionOf(pathname: string): Section {
   return SECTIONS.find((s) => pathname.startsWith(`/${s}`)) ?? 'home'

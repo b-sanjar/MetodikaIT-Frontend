@@ -3,6 +3,11 @@
 // ({ detail } messages come from the backend already in Uzbek).
 
 import type {
+  Backup,
+  BackupChange,
+  BellTime,
+  Schedule,
+  ScheduleSlot,
   JournalOverview,
   Attendance,
   BadgeDef,
@@ -117,11 +122,14 @@ export function onUnauthorized(listener: () => void): () => void {
   return () => unauthorizedListeners.delete(listener)
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the callers name the type
+const readJson = (res: Response): Promise<any> => res.json().catch(() => null)
+
 /**
  * GETs are retried only while the server is unreachable or waking up (network error, 502–504);
  * a 4xx answer is final.
  */
-async function request<T>(path: string, options: RequestInit = {}, retries = 2): Promise<T> {
+async function request<T>(path: string, options: RequestInit = {}, retries = 2, read = readJson): Promise<T> {
   const isGet = !options.method || options.method.toUpperCase() === 'GET'
   if (isGet && inFlightGets.has(path)) {
     return inFlightGets.get(path) as Promise<T>
@@ -166,9 +174,8 @@ async function request<T>(path: string, options: RequestInit = {}, retries = 2):
         if (activeKey === TOKEN_KEY) unauthorizedListeners.forEach((fn) => fn())
       }
       if (res.status === 204) return null as T
-      const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(data?.detail ?? 'Xatolik yuz berdi')
-      return data as T
+      if (!res.ok) throw new Error((await readJson(res))?.detail ?? 'Xatolik yuz berdi')
+      return (await read(res)) as T
     }
 
     notifyServerStatus(false)
@@ -270,6 +277,11 @@ export function deleteLesson(id: string): Promise<void> {
   return request<void>(`/api/lessons/${id}`, { method: 'DELETE' })
 }
 
+/** Topics of one grade and subject in their new order; one from another quarter moves here. */
+export function orderLessons(quarter: number, ids: string[]): Promise<void> {
+  return request<void>('/api/lessons/order', { method: 'PUT', body: JSON.stringify({ quarter, ids }) })
+}
+
 export function getQuarterInfos(grade: number): Promise<QuarterInfo[]> {
   return request<QuarterInfo[]>(`/api/quarters?grade=${grade}`)
 }
@@ -363,6 +375,11 @@ export function saveSubject(data: Partial<Subject> & { id?: string }): Promise<S
   return id
     ? request<Subject>(`/api/subjects/${id}`, { method: 'PATCH', body })
     : request<Subject>('/api/subjects', { method: 'POST', body })
+}
+
+export function orderSubjects(ids: string[]): Promise<void> {
+  clearSubjectCache()
+  return request<void>('/api/subjects/order', { method: 'PUT', body: JSON.stringify({ ids }) })
 }
 
 export function deleteSubject(id: string): Promise<void> {
@@ -577,4 +594,58 @@ export function logoutParent(): void {
 
 export function hasParentSession(): boolean {
   return Boolean(localStorage.getItem(PARENT_TOKEN_KEY))
+}
+
+// ---------- Timetable ----------
+
+export function getSchedule(): Promise<Schedule> {
+  return request<Schedule>('/api/schedule')
+}
+
+/** Adds a lesson to the timetable, or changes the one with this id. */
+export async function saveSlot(slot: Partial<ScheduleSlot>): Promise<ScheduleSlot> {
+  const { id, ...fields } = slot
+  const body = JSON.stringify(fields)
+  return id
+    ? (await request<ScheduleSlot[]>(`/api/schedule/${id}`, { method: 'PATCH', body }))[0]
+    : request<ScheduleSlot>('/api/schedule', { method: 'POST', body })
+}
+
+/** Two lessons of the timetable change places. */
+export function swapSlots(id: string, swapWith: string): Promise<ScheduleSlot[]> {
+  return request<ScheduleSlot[]>(`/api/schedule/${id}`, { method: 'PATCH', body: JSON.stringify({ swapWith }) })
+}
+
+export function deleteSlot(id: string): Promise<void> {
+  return request<void>(`/api/schedule/${id}`, { method: 'DELETE' })
+}
+
+export function saveBells(times: BellTime[]): Promise<BellTime[]> {
+  return request<BellTime[]>('/api/schedule/bells', { method: 'PUT', body: JSON.stringify({ times }) })
+}
+
+// ---------- Backups ----------
+
+export function getBackups(): Promise<Backup[]> {
+  return request<Backup[]>('/api/backups')
+}
+
+export function createBackup(): Promise<{ id: string }> {
+  return request<{ id: string }>('/api/backups', { method: 'POST', body: '{}' })
+}
+
+export function getBackupFile(id: string): Promise<Blob> {
+  return request<Blob>(`/api/backups/${id}/file`, {}, 2, (res) => res.blob())
+}
+
+export function importBackup(file: File): Promise<{ id: string }> {
+  return request<{ id: string }>('/api/backups/import', { method: 'POST', body: file, headers: { 'Content-Type': 'application/gzip' } })
+}
+
+export function compareBackup(id: string): Promise<Record<string, BackupChange>> {
+  return request<Record<string, BackupChange>>(`/api/backups/${id}/compare`)
+}
+
+export function restoreBackup(id: string): Promise<{ safetyId: string }> {
+  return request<{ safetyId: string }>(`/api/backups/${id}/restore`, { method: 'POST', body: '{}' })
 }

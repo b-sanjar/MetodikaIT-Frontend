@@ -153,12 +153,14 @@ const BIBIXONIM = (
 const VIEWS: Record<Section, ReactNode> = {
   home: REGISTAN,
   journal: GUR_EMIR,
+  schedule: REGISTAN,
   lessons: BIBIXONIM,
   students: SHAHI_ZINDA,
   leaderboard: REGISTAN,
   classes: GUR_EMIR,
   teachers: SHAHI_ZINDA,
   subjects: BIBIXONIM,
+  backups: GUR_EMIR,
   profile: GUR_EMIR,
 }
 

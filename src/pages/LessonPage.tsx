@@ -12,6 +12,8 @@ import Card from '../components/Card'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import { Field, Input, Select, Textarea } from '../components/Field'
+import LinesField from '../components/LinesField'
+import { fromLines, toLine, type Line } from '../utils/lines'
 import { ErrorState, PageState, Spinner } from '../components/States'
 import type { Lesson, LessonStatus, LessonType } from '../types'
 import type { ReactNode } from 'react'
@@ -19,22 +21,17 @@ import type { ReactNode } from 'react'
 interface EditState {
   title: string
   objective: string
-  theory: string
-  practice: string
+  theory: Line[]
+  practice: Line[]
   homework: string
   equipment: string
-  outcomes: string
+  outcomes: Line[]
   durationMin: string
   status: LessonStatus
   lessonType: LessonType
 }
 
-const toLines = (arr: string[]) => arr.join('\n')
-const fromLines = (text: string) =>
-  text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
+const toLines = (texts: string[]) => (texts.length ? texts : ['']).map(toLine)
 
 function editStateFrom(lesson: Lesson): EditState {
   return {
@@ -43,7 +40,7 @@ function editStateFrom(lesson: Lesson): EditState {
     theory: toLines(lesson.theory),
     practice: toLines(lesson.practice),
     homework: lesson.homework,
-    equipment: toLines(lesson.equipment),
+    equipment: lesson.equipment.join(', '),
     outcomes: toLines(lesson.outcomes),
     durationMin: String(lesson.durationMin),
     status: lesson.status,
@@ -194,7 +191,7 @@ export default function LessonPage() {
         theory: fromLines(edit.theory),
         practice: fromLines(edit.practice),
         homework: edit.homework.trim(),
-        equipment: fromLines(edit.equipment),
+        equipment: edit.equipment.split(/[,\n]/).map((item) => item.trim()).filter(Boolean),
         outcomes: fromLines(edit.outcomes),
         durationMin: Math.max(1, Number(edit.durationMin) || 45),
         status: edit.status,
@@ -384,21 +381,9 @@ export default function LessonPage() {
                 required
               />
             </Field>
-            <Field label="Nazariy qism, har bir abzats alohida qatorda">
-              <Textarea
-                value={edit.theory}
-                onChange={(e) => setEdit({ ...edit, theory: e.target.value })}
-                className="min-h-40"
-                required
-              />
-            </Field>
-            <Field label="Amaliy topshiriqlar, har biri alohida qatorda">
-              <Textarea
-                value={edit.practice}
-                onChange={(e) => setEdit({ ...edit, practice: e.target.value })}
-                required
-              />
-            </Field>
+            <LinesField label="Nazariy qism" itemName="Abzats" lines={edit.theory} onChange={(theory) => setEdit({ ...edit, theory })} />
+            <LinesField label="Amaliy topshiriqlar" itemName="Topshiriq" lines={edit.practice} onChange={(practice) => setEdit({ ...edit, practice })} />
+            <LinesField label="Kutilgan natijalar" itemName="Natija" lines={edit.outcomes} onChange={(outcomes) => setEdit({ ...edit, outcomes })} />
             <Field label="Uy vazifasi">
               <Textarea
                 value={edit.homework}
@@ -406,20 +391,9 @@ export default function LessonPage() {
                 required
               />
             </Field>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Kerakli jihozlar, har biri alohida qatorda">
-                <Textarea
-                  value={edit.equipment}
-                  onChange={(e) => setEdit({ ...edit, equipment: e.target.value })}
-                />
-              </Field>
-              <Field label="Kutilgan natijalar, har biri alohida qatorda">
-                <Textarea
-                  value={edit.outcomes}
-                  onChange={(e) => setEdit({ ...edit, outcomes: e.target.value })}
-                />
-              </Field>
-            </div>
+            <Field label="Kerakli jihozlar, vergul bilan">
+              <Input value={edit.equipment} onChange={(e) => setEdit({ ...edit, equipment: e.target.value })} />
+            </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Field label="Dars davomiyligi (daqiqa)">
                 <Input

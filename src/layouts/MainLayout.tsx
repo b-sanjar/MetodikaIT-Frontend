@@ -2,7 +2,9 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen,
+  CalendarDays,
   ClipboardList,
+  DatabaseBackup,
   GraduationCap,
   Layers,
   LayoutDashboard,
@@ -26,18 +28,21 @@ import { PageFoot } from '../components/Panorama'
 import QuickSearch from '../components/QuickSearch'
 import { PageState, Spinner } from '../components/States'
 import { cn } from '../utils/cn'
+import { loadSchedule } from '../hooks/useSchedule'
 import { sectionOf } from '../utils/sections'
 
 // The sections of a school day first, the ones that are set up once last.
 const NAV = [
   { to: '/', label: 'Bosh sahifa', icon: LayoutDashboard, end: true },
   { to: '/journal', label: 'Jurnal', icon: ClipboardList },
+  { to: '/schedule', label: 'Jadval', icon: CalendarDays },
   { to: '/lessons', label: 'Darslar', icon: BookOpen },
   { to: '/students', label: 'O‘quvchilar', icon: Users },
   { to: '/leaderboard', label: 'Reyting', icon: Trophy },
   { to: '/classes', label: 'Sinflar', icon: School },
   { to: '/teachers', label: 'O‘qituvchilar', icon: GraduationCap },
   { to: '/subjects', label: 'Fanlar', icon: Layers },
+  { to: '/backups', label: 'Zaxira nusxa', icon: DatabaseBackup },
 ]
 
 // Teachers work only with their lessons, journal, students and leaderboard
@@ -48,7 +53,9 @@ const PHONE_TABS = ['/', '/journal', '/lessons', '/students']
 
 function useNavItems() {
   const { user } = useAuth()
-  return NAV.filter((n) => !(user?.role === 'teacher' && TEACHER_HIDDEN.includes(n.to)))
+  return NAV.filter(
+    (n) => !(user?.role === 'teacher' && TEACHER_HIDDEN.includes(n.to)) && (n.to !== '/backups' || user?.role === 'admin'),
+  )
 }
 
 const RAIL_KEY = 'mit:rail'
@@ -163,6 +170,9 @@ export default function MainLayout() {
       returnTo?.focus()
     }
   }, [drawer])
+
+  // The journal opens on the class being taught, so the timetable has to be at hand.
+  useEffect(loadSchedule, [])
 
   const section = sectionOf(pathname)
   // Dialogs live outside this layout, so the section's colours are set on the document.

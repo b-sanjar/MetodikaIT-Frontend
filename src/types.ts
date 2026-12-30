@@ -115,6 +115,8 @@ export interface JournalOverview {
   }[]
   /** Students to talk to, the most urgent first */
   attention: Attention[]
+  /** Classes with a lesson in the journal today; missing until the server is updated */
+  heldToday?: string[]
   /** Every day of the quarter a lesson was held */
   activity: { date: string; lessons: number; grades: number; absences: number }[]
 }
@@ -316,4 +318,49 @@ export interface ClassYearGrades {
   schoolYear: number
   students: Student[]
   grades: Record<string, SubjectYearGrades[]>
+}
+
+/** One lesson of the weekly timetable (GET /api/schedule). */
+export interface ScheduleSlot {
+  id: string
+  classId: string
+  /** 1 Monday … 6 Saturday */
+  weekday: number
+  /** 1 is the first lesson of the day */
+  lesson: number
+  subjectId: string | null
+  teacherId: string | null
+  room: string
+}
+
+export interface BellTime {
+  start: string
+  end: string
+}
+
+export interface Schedule {
+  slots: ScheduleSlot[]
+  bells: BellTime[]
+}
+
+export type BackupKind = 'auto' | 'manual' | 'safety' | 'file'
+
+export interface Backup {
+  id: string
+  kind: BackupKind
+  day: string
+  reason: string
+  counts: Record<string, number>
+  size: number
+  createdAt: string
+}
+
+/** What restoring a backup would do to one part of the data. */
+export interface BackupChange {
+  /** Returns: it is in the copy, but not in the school now */
+  back: number
+  /** Turns back to how it was */
+  changed: number
+  /** Added after the copy, so it goes */
+  gone: number
 }

@@ -7,11 +7,13 @@ import { useFetch } from '../hooks/useFetch'
 import {
   invalidateBoards,
   prefetchBoard,
-  rememberedJournalClass,
+  journalClassToOpen,
   rememberJournalClass,
   updateBoard,
   useJournalBoard,
 } from '../hooks/useJournalBoard'
+import { useNow } from '../hooks/useNow'
+import { useSchedule } from '../hooks/useSchedule'
 import { useAuth } from '../context/AuthContext'
 import { useQuarter } from '../context/QuarterContext'
 import { currentSchoolYear, schoolYearLabel } from '../utils/schoolYear'
@@ -36,6 +38,7 @@ import { classLabel as classLabelOf, classTone } from '../utils/classes'
 import { cn } from '../utils/cn'
 import { downloadJournal } from '../utils/journalCsv'
 import { cellPoints } from '../utils/points'
+import { teachingNow } from '../utils/timetable'
 import { computeQuarterGrade } from '../utils/quarterGrade'
 import type { BadgeDef, JournalBoard, JournalColumn, JournalEntry, Student } from '../types'
 
@@ -78,12 +81,12 @@ export default function JournalPage() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const [classId, setClassId] = useState(rememberedJournalClass)
+  const [classId, setClassId] = useState(() => journalClassToOpen(user))
   // The quick search can pick another class while the journal is already open.
   const [visit, setVisit] = useState(location.key)
   if (visit !== location.key) {
     setVisit(location.key)
-    setClassId(rememberedJournalClass())
+    setClassId(journalClassToOpen(user))
   }
   // «Dars o‘tish» on the home page opens the form here, once; a page reload must not open it again.
   const [lessonAsked, setLessonAsked] = useState(() => Boolean(location.state?.newLesson))
@@ -122,6 +125,8 @@ export default function JournalPage() {
     () => (classesQuery.data || []).filter((c) => teachesClass(user, c)),
     [classesQuery.data, user],
   )
+  const schedule = useSchedule().data
+  const nowClassId = teachingNow(schedule, user, useNow())?.slot.classId
   const activeClass = availableClasses.find((c) => c.id === classId) ?? availableClasses[0]
   const classLabel = activeClass ? classLabelOf(activeClass) : ''
 
@@ -406,6 +411,11 @@ export default function JournalPage() {
                     )}
                   >
                     {classLabelOf(c)}
+                    {c.id === nowClassId && (
+                      <span title="Jadval bo‘yicha hozir shu sinfda dars" className="ml-1.5 inline-block h-2.5 w-2.5 rounded-full bg-gold align-middle">
+                        <span className="sr-only">hozir dars</span>
+                      </span>
+                    )}
                   </button>
                 ))
               )}

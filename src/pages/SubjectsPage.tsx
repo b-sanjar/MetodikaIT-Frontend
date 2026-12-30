@@ -15,10 +15,12 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useFetch } from '../hooks/useFetch'
+import { useSortable, type SortGroups } from '../hooks/useSortable'
 import * as api from '../services/api'
 import type { Subject } from '../types'
 import Button from '../components/Button'
 import Card, { type Tone } from '../components/Card'
+import DragHandle from '../components/DragHandle'
 import { Field, Input, Select, Textarea } from '../components/Field'
 import Modal from '../components/Modal'
 import Num from '../components/Num'
@@ -75,7 +77,21 @@ export default function SubjectsPage() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
 
-  const { data: subjects, loading, error, reload } = useFetch(() => api.getSubjects())
+  const { data: subjects, loading, error, reload, setData } = useFetch(() => api.getSubjects())
+  const [sortError, setSortError] = useState<string | null>(null)
+
+  const saveOrder = async ({ all }: SortGroups) => {
+    if (!subjects) return
+    setSortError(null)
+    setData((list) => all.flatMap((id, i) => list.filter((s) => s.id === id).map((s) => ({ ...s, order: i + 1 }))))
+    try {
+      await api.orderSubjects(all)
+    } catch (err) {
+      setSortError(err instanceof Error ? err.message : 'Tartib saqlanmadi')
+      setData(() => subjects)
+    }
+  }
+  const { order, listRef, listProps, itemProps, handleProps } = useSortable({ groups: { all: (subjects ?? []).map((s) => s.id) }, onSort: saveOrder, grid: true })
 
   const [form, setForm] = useState<FormState | null>(null)
   const [saving, setSaving] = useState(false)
@@ -154,17 +170,27 @@ export default function SubjectsPage() {
           <EmptyState title="Hali fan qo‘shilmagan" hint="«Fan qo‘shish» tugmasi bilan birinchi fanni kiriting." />
         </Card>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4 xl:min-h-[min(calc(100dvh-12rem),42rem)] xl:auto-rows-fr">
-          {subjects.map((sub, i) => {
+        <div ref={listRef}>
+        {sortError && (
+          <p role="alert" className="relative mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-[#3a1420] dark:text-red-200">
+            {sortError}
+          </p>
+        )}
+        <ul
+          {...listProps('all')}
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4 xl:min-h-[min(calc(100dvh-12rem),42rem)] xl:auto-rows-fr">
+          {order.all.map((id, i) => {
+            const sub = subjects.find((s) => s.id === id)!
             const Icon = ICON_MAP[sub.icon] || BookOpen
             return (
-              <li key={sub.id} className="tile-in" style={{ '--i': i } as CSSProperties}>
+              <li key={sub.id} {...itemProps(sub.id)} className="tile-in" style={{ '--i': i } as CSSProperties}>
                 <article className={`tile card-hover on-hero group relative isolate flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 tone-${COLOR_TONES[sub.color] ?? 'lapis'}`}>
                   <Icon size={150} strokeWidth={1.1} aria-hidden className="absolute -right-6 -bottom-7 -z-10 opacity-20 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-8" />
                   <div className="flex items-start gap-3">
                     <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight font-extrabold">{sub.name}</h2>
                     {isAdmin && (
-                      <span className="tile-actions -mt-1">
+                      <span className="tile-actions -mt-1 -mr-2 flex">
+                        <DragHandle name={sub.name} className="h-9 w-8" {...handleProps(sub.id)} />
                         <RowActions
                           name={sub.name}
                           onEdit={() => openEdit(sub)}
@@ -190,6 +216,7 @@ export default function SubjectsPage() {
             )
           })}
         </ul>
+        </div>
       )}
 
       {/* Add / Edit Subject Modal */}
@@ -211,21 +238,13 @@ export default function SubjectsPage() {
               />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div>
               <Field label="Qisqa kodi">
                 <Input
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value })}
                   placeholder="Masalan: BIO"
                   maxLength={6}
-                />
-              </Field>
-              <Field label="Tartib raqami">
-                <Input
-                  type="number"
-                  value={form.order}
-                  onChange={(e) => setForm({ ...form, order: Number(e.target.value) || 1 })}
-                  min={1}
                 />
               </Field>
             </div>
