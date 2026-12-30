@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { onRefresh } from '../services/connection'
 
 interface Result<T> {
   key: string
@@ -16,14 +17,29 @@ export function useFetch<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const key = `${JSON.stringify(deps)}:${tick}`
   const [result, setResult] = useState<Result<T>>({ key: '', data: null, error: null })
 
+  // A refresh nobody asked for keeps what is on screen when it fails.
+  const quiet = useRef(false)
+  useEffect(
+    () =>
+      onRefresh(() => {
+        quiet.current = true
+        setTick((t) => t + 1)
+      }),
+    [],
+  )
+
   useEffect(() => {
     let alive = true
+    const keepOld = quiet.current
+    quiet.current = false
     loader()
       .then((data) => {
         if (alive) setResult({ key, data, error: null })
       })
       .catch((e: unknown) => {
-        if (alive) setResult({ key, data: null, error: e instanceof Error ? e.message : 'Xatolik yuz berdi' })
+        if (!alive) return
+        const error = e instanceof Error ? e.message : 'Xatolik yuz berdi'
+        setResult((old) => (keepOld && old.data !== null ? { ...old, key } : { key, data: null, error }))
       })
     return () => {
       alive = false

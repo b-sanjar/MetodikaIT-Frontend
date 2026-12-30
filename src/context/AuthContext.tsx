@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import * as api from '../services/api'
+import { onRefresh } from '../services/connection'
 import type { SessionUser } from '../types'
 
 interface AuthCtx {
@@ -23,11 +24,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (ready) return
-    api
-      .getMe()
-      .then(setUser)
-      .catch(() => setUser(null))
-      .finally(() => setReady(true))
+    let answered = false
+    api.getSavedMe().then((saved) => {
+      if (answered || !saved) return
+      setUser(saved)
+      setReady(true)
+    })
+    const restore = () =>
+      api
+        .getMe()
+        .then((me) => {
+          answered = true
+          setUser(me)
+          setReady(true)
+        })
+        .catch(() => {
+          // Without a connection the session is only waiting; a rejected token has been removed by now.
+          if (!api.hasToken()) setReady(true)
+        })
+    restore()
+    return onRefresh(() => {
+      if (!answered && api.hasToken()) restore()
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

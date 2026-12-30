@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Check, Copy, LogOut, Moon, Sun } from 'lucide-react'
 import * as api from '../services/api'
+import { onRefresh } from '../services/connection'
 import { useTheme } from '../context/ThemeContext'
 import { useQuarter } from '../context/QuarterContext'
 import { useFetch } from '../hooks/useFetch'
@@ -9,6 +10,7 @@ import { currentSchoolYear } from '../utils/schoolYear'
 import { dayTime } from '../utils/sections'
 import Achievements from '../components/Achievements'
 import Brand from '../components/Brand'
+import InstallApp from '../components/InstallApp'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import AuthLayout from '../layouts/AuthLayout'
@@ -49,6 +51,9 @@ const PLACE_TONES = [
 const HEADER_BUTTON =
   'flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/85 transition-colors hover:bg-white/14 hover:text-white'
 
+const INSTALL_BUTTON =
+  'mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white font-semibold text-gray-800 hover:bg-gray-50 dark:border-edge dark:bg-surface dark:text-gray-100 dark:hover:bg-surface-2'
+
 export default function ParentPortalPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { theme, toggle } = useTheme()
@@ -80,14 +85,29 @@ export default function ParentPortalPage() {
       .then((data) => {
         setStudent(data)
         setPinInput(data.code)
+        setLoadingVerify(false)
       })
       .catch((err) => {
-        api.logoutParent()
+        // Without a connection the saved session waits for it.
+        if (!urlCode && api.hasParentSession()) return
         if (urlCode) setVerifyError(err instanceof Error ? err.message : 'Kiritilgan kod noto‘g‘ri')
+        setLoadingVerify(false)
       })
-      .finally(() => setLoadingVerify(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the URL the page was opened with
   }, [])
+
+  useEffect(
+    () =>
+      onRefresh(() => {
+        if (!api.hasParentSession()) return
+        api
+          .getPublicStudent()
+          .then(setStudent)
+          .catch(() => {})
+          .finally(() => setLoadingVerify(false))
+      }),
+    [],
+  )
 
   // 2. Load metadata once verified
   useEffect(() => {
@@ -209,6 +229,7 @@ export default function ParentPortalPage() {
             </p>
           </Card>
         )}
+        <InstallApp className={INSTALL_BUTTON} />
         <p className="mt-6 text-center text-sm">
           <Link to="/login" className="font-semibold text-primary-600 underline underline-offset-4 hover:text-primary-700 dark:text-primary-300">
             O‘qituvchilar uchun kirish
@@ -241,6 +262,7 @@ export default function ParentPortalPage() {
             >
               {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
             </button>
+            <InstallApp className={`${HEADER_BUTTON} max-sm:[&>span]:sr-only`} label="O‘rnatish" />
             <button type="button" onClick={handleLogout} className={HEADER_BUTTON}>
               Chiqish <LogOut size={16} aria-hidden />
             </button>

@@ -98,6 +98,8 @@ body {
   background-color: var(--color-paper);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  /* A phone on its side: nothing under the camera cut-out */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 .font-display {
@@ -908,13 +910,11 @@ body:has(> div > [aria-modal='true']) #root main * {
   text-align: center;
 }
 .report .rp-tight {
-  font-size: 9.5pt;
+  font-size: 9pt;
+  line-height: 1.2;
 }
 .report .rp-tight td {
   padding-block: 0.4mm;
-}
-.report .rp-tight .rp-mark {
-  line-height: 1.2;
 }
 .report th {
   background: #eef0fd;

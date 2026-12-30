@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import * as api from '../services/api'
+import { onRefresh } from '../services/connection'
 import type { Schedule } from '../types'
 
 // The timetable changes rarely and several pages need it at once, so it is kept for the session.
@@ -57,6 +58,7 @@ export function useSchedule(): State {
   const current = useSyncExternalStore(subscribe, () => state)
   useEffect(() => {
     if (Date.now() - loadedAt > FRESH_MS) loadSchedule()
+    return onRefresh(loadSchedule)
   }, [])
   return current
 }

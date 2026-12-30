@@ -14,6 +14,9 @@ import Card from '../Card'
 const inWords = (minutes: number) =>
   minutes < 60 ? `${minutes} daqiqa` : `${Math.floor(minutes / 60)} soat${minutes % 60 ? ` ${minutes % 60} daqiqa` : ''}`
 
+/** More classes at once than this are counted, not named */
+const MANY = 3
+
 interface Props {
   classes: ClassGroup[]
   /** Classes whose journal already has today's lesson; undefined until the server is updated */
@@ -65,7 +68,9 @@ export default function TodayLessons({ classes, heldToday }: Props) {
   }
 
   const title = current.length
-    ? `Hozir ${current.map((l) => classLabel(klassOf(l))).join(', ')}`
+    ? current.length > MANY
+      ? `Hozir ${current.length} ta sinfda dars`
+      : `Hozir ${current.map((l) => classLabel(klassOf(l))).join(', ')}`
     : next
       ? `Keyingi dars ${classLabel(klassOf(next))}`
       : lessons.length

@@ -3,20 +3,56 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/webp" href="/logo-ilmkon.webp" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maktab Metodikasi — Barcha Fanlar Uchun Raqamli Platforma</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description"
     content="Maktab Metodikasi — Barcha maktab fanlari darslari uchun yagona raqamli platforma" />
+  <meta name="theme-color" content="#11163b" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png" />
+  <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Metodika" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <script>
+    // Parents install an app of their own; src/utils/pwa.ts does the same when the page changes without a reload.
+    if (/^\/parents\/?$/.test(location.pathname)) {
+      document.querySelector('link[rel=manifest]').href = '/parents.webmanifest'
+      document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'Kundalik'
+    }
+    try {
+      if (localStorage.getItem('mit:theme') !== 'light') document.documentElement.classList.add('dark')
+    } catch {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <title>Maktab Metodikasi — Barcha Fanlar Uchun Raqamli Platforma</title>
+  <style>
+    /* Until the app has loaded; the colours match the splash screen of the installed app */
+    .boot {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #11163b;
+    }
+
+    .boot img {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+    }
+  </style>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div class="boot"><img src="/pwa/icon-192.png" alt="" /></div>
+  </div>
 
   <script type="module" src="/src/main.tsx"></script>
 </body>

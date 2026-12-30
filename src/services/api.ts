@@ -34,6 +34,9 @@ import type {
   Teacher,
 } from '../types'
 
+import { askRefresh, connection, reportFailure, setConnection, watchConnection } from './connection'
+import { clearCopies, readCopy, saveCopy, type Owner } from './savedCopies'
+
 function resolveBaseUrl(): string {
   const envUrl = (import.meta.env.VITE_API_URL || '').trim()
   if (envUrl) return envUrl.replace(/\/+$/, '')
@@ -61,30 +64,6 @@ export function hasToken(): boolean {
 
 const inFlightGets = new Map<string, Promise<unknown>>()
 
-// Cold start listener callbacks
-type ServerStatusListener = (waking: boolean) => void
-const statusListeners = new Set<ServerStatusListener>()
-let isServerWakingState = false
-
-export function subscribeServerStatus(listener: ServerStatusListener): () => void {
-  statusListeners.add(listener)
-  listener(isServerWakingState)
-  return () => statusListeners.delete(listener)
-}
-
-function notifyServerStatus(waking: boolean) {
-  if (isServerWakingState !== waking) {
-    isServerWakingState = waking
-    statusListeners.forEach((fn) => {
-      try {
-        fn(waking)
-      } catch {
-        // a failing listener must not stop the others
-      }
-    })
-  }
-}
-
 // Background keep-alive to prevent Render free-tier sleep while tab is open
 let keepAliveTimer: ReturnType<typeof setInterval> | null = null
 export function startKeepAlive(): void {
@@ -99,19 +78,17 @@ export function startKeepAlive(): void {
 // Start keep-alive immediately
 startKeepAlive()
 
-// Warm up backend immediately on app init
-export function warmupServer(): void {
-  fetch(`${BASE_URL}/api/health`)
-    .then((res) => {
-      if (res.ok) notifyServerStatus(false)
-    })
-    .catch(() => {
-      notifyServerStatus(true)
-    })
-}
-warmupServer()
+watchConnection(`${BASE_URL}/api/health`)
 
-const NO_CONNECTION = 'Server bilan aloqa yo‘q — internetni yoki bepul server uyg‘onishini tekshiring'
+/** The server could not be reached; unlike other errors it says nothing about the request itself. */
+export class ConnectionError extends Error {}
+
+const NO_CONNECTION = 'Server bilan aloqa yo‘q. Internetni tekshiring, aloqa tiklansa davom etadi'
+const NOT_SAVED = 'Server bilan aloqa yo‘q, o‘zgarish saqlanmadi'
+/** After this long a page is shown from its saved copy while the answer is on its way */
+const LATE_MS = 4000
+/** The same when the server is known to be slow or away: no need to wait for each request again */
+const LATE_AGAIN_MS = 400
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const unauthorizedListeners = new Set<() => void>()
@@ -122,29 +99,29 @@ export function onUnauthorized(listener: () => void): () => void {
   return () => unauthorizedListeners.delete(listener)
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the callers name the type
-const readJson = (res: Response): Promise<any> => res.json().catch(() => null)
-
 /**
  * GETs are retried only while the server is unreachable or waking up (network error, 502–504);
- * a 4xx answer is final.
+ * a 4xx answer is final. A late or failed GET is answered from the copy saved on the device.
  */
-async function request<T>(path: string, options: RequestInit = {}, retries = 2, read = readJson): Promise<T> {
+function request<T>(path: string, options: RequestInit = {}, retries = 2, read?: (res: Response) => Promise<T>): Promise<T> {
   const isGet = !options.method || options.method.toUpperCase() === 'GET'
-  if (isGet && inFlightGets.has(path)) {
-    return inFlightGets.get(path) as Promise<T>
-  }
+  const running = isGet && inFlightGets.get(path)
+  if (running) return running as Promise<T>
 
   // The parent portal acts as the verified parent even when a teacher is signed in on the same browser.
   const parentToken = path.startsWith('/api/public/') ? localStorage.getItem(PARENT_TOKEN_KEY) : null
+  const owner: Owner = parentToken ? 'parent' : 'staff'
   const activeToken = parentToken || localStorage.getItem(TOKEN_KEY)
   const activeKey = parentToken ? PARENT_TOKEN_KEY : TOKEN_KEY
+  const keepsCopy = isGet && !read && activeToken !== null && !path.startsWith('/api/backups')
+  let latest: string | undefined
 
-  const reqPromise = (async () => {
+  const send = async (): Promise<T> => {
     const maxAttempts = isGet ? retries + 1 : 1
+    let failure: 'waking' | 'offline' = 'offline'
 
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const isLast = attempt === maxAttempts - 1
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (attempt > 1) await sleep(2000)
       let res: Response
       try {
         res = await fetch(BASE_URL + path, {
@@ -156,39 +133,66 @@ async function request<T>(path: string, options: RequestInit = {}, retries = 2, 
           },
         })
       } catch {
-        if (isLast) break
-        notifyServerStatus(true)
-        await sleep(2000)
+        failure = 'offline'
+        if (!navigator.onLine) break
         continue
       }
-
-      if ([502, 503, 504].includes(res.status) && !isLast) {
-        notifyServerStatus(true)
-        await sleep(2000)
+      if ([502, 503, 504].includes(res.status)) {
+        failure = 'waking'
+        setConnection('waking')
         continue
       }
-      notifyServerStatus(false)
+      setConnection('online')
 
       if (res.status === 401 && activeToken) {
         localStorage.removeItem(activeKey)
+        clearCopies(owner)
         if (activeKey === TOKEN_KEY) unauthorizedListeners.forEach((fn) => fn())
       }
       if (res.status === 204) return null as T
-      if (!res.ok) throw new Error((await readJson(res))?.detail ?? 'Xatolik yuz berdi')
-      return (await read(res)) as T
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? 'Xatolik yuz berdi')
+      if (read) return read(res)
+      const text = await res.text()
+      // Whoever was signed in may have left meanwhile.
+      if (keepsCopy && localStorage.getItem(activeKey) === activeToken) {
+        latest = text
+        saveCopy(owner, path, text)
+      }
+      return JSON.parse(text) as T
     }
 
-    notifyServerStatus(false)
-    throw new Error(NO_CONNECTION)
-  })()
-
-  if (isGet) {
-    inFlightGets.set(path, reqPromise)
-    const forget = () => inFlightGets.delete(path)
-    reqPromise.then(forget, forget)
+    reportFailure(failure)
+    throw new ConnectionError(isGet ? NO_CONNECTION : NOT_SAVED)
   }
 
-  return reqPromise
+  const answer = send()
+  if (!isGet) return answer
+
+  inFlightGets.set(path, answer)
+  const forget = () => inFlightGets.delete(path)
+  answer.then(forget, forget)
+  if (!keepsCopy) return answer
+
+  const late = Symbol('late')
+  return Promise.race([answer, sleep(connection() === 'online' ? LATE_MS : LATE_AGAIN_MS).then((): typeof late => late)]).then(
+    async (first) => {
+      if (first !== late) return first as T
+      const copy = await readCopy(owner, path)
+      // Nothing to show yet, or the answer has come meanwhile
+      if (copy === undefined || latest !== undefined) return answer
+      setConnection('waking')
+      answer.then(
+        () => latest !== copy && askRefresh(),
+        () => {},
+      )
+      return JSON.parse(copy) as T
+    },
+    async (err: unknown) => {
+      const copy = err instanceof ConnectionError ? await readCopy(owner, path) : undefined
+      if (copy === undefined) throw err
+      return JSON.parse(copy) as T
+    },
+  )
 }
 
 // ---------- Auth & profile ----------
@@ -201,24 +205,35 @@ function withPhoto<T extends { photo: string }>(obj: T): T {
   return obj.photo && !obj.photo.startsWith('data:') ? { ...obj, photo: '' } : obj
 }
 
+const ME = '/api/auth/me'
+
 export async function login(loginName: string, password: string): Promise<SessionUser> {
   const { token, user } = await request<{ token: string; user: SessionUser }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ login: loginName.trim(), password }),
   })
+  await clearCopies('staff')
   localStorage.setItem(TOKEN_KEY, token)
+  saveCopy('staff', ME, JSON.stringify(user))
   return withPhoto(user)
 }
 
 /** Restores the session from the stored token (page refresh). */
 export function getMe(): Promise<SessionUser> {
-  return request<SessionUser>('/api/auth/me').then(withPhoto)
+  return request<SessionUser>(ME).then(withPhoto)
+}
+
+/** The signed-in user as last seen on this device, so the app opens before the server answers. */
+export async function getSavedMe(): Promise<SessionUser | null> {
+  const copy = await readCopy('staff', ME)
+  return copy ? withPhoto(JSON.parse(copy) as SessionUser) : null
 }
 
 export function logout() {
   // JWT is stateless — dropping the token is enough; the call is best-effort
   request('/api/auth/logout', { method: 'POST' }).catch(() => {})
   localStorage.removeItem(TOKEN_KEY)
+  clearCopies('staff')
 }
 
 export interface ProfilePatch {
@@ -484,11 +499,17 @@ export function deleteJournalColumn(columnId: string): Promise<{ message: string
   })
 }
 
+const boardPath = (classId: string, quarter: number, schoolYear: number) =>
+  `/api/journal/board?classId=${encodeURIComponent(classId)}&quarter=${quarter}&year=${schoolYear}`
+
 /** One class's journal for one quarter: students, lessons held, cells and quarter grades. */
 export function getJournalBoard(classId: string, quarter: number, schoolYear: number): Promise<JournalBoard> {
-  return request<JournalBoard>(
-    `/api/journal/board?classId=${encodeURIComponent(classId)}&quarter=${quarter}&year=${schoolYear}`,
-  )
+  return request<JournalBoard>(boardPath(classId, quarter, schoolYear))
+}
+
+/** Marks made since the board was loaded go into its saved copy too. */
+export function keepJournalBoard(board: JournalBoard): void {
+  saveCopy('staff', boardPath(board.classId, board.quarter, board.schoolYear), JSON.stringify(board))
 }
 
 /** `grade: null` drops the teacher's grade so the computed one applies again. */
@@ -552,9 +573,11 @@ export function getPublicMeta(): Promise<PublicMeta> {
   return request<PublicMeta>('/api/public/meta')
 }
 
+const PUBLIC_STUDENT = '/api/public/student'
+
 /** The child of the verified parent (see verifyParentCode). */
 export function getPublicStudent(): Promise<PublicStudentData> {
-  return request<PublicStudentData>('/api/public/student')
+  return request<PublicStudentData>(PUBLIC_STUDENT)
 }
 
 export function getPublicYear(schoolYear: number): Promise<StudentYearReport> {
@@ -584,12 +607,15 @@ export async function verifyParentCode(code: string): Promise<{ token: string; s
     method: 'POST',
     body: JSON.stringify({ code: code.trim() }),
   })
-  if (res?.token) localStorage.setItem(PARENT_TOKEN_KEY, res.token)
+  await clearCopies('parent')
+  localStorage.setItem(PARENT_TOKEN_KEY, res.token)
+  saveCopy('parent', PUBLIC_STUDENT, JSON.stringify(res.student))
   return res
 }
 
 export function logoutParent(): void {
   localStorage.removeItem(PARENT_TOKEN_KEY)
+  clearCopies('parent')
 }
 
 export function hasParentSession(): boolean {
@@ -635,7 +661,7 @@ export function createBackup(): Promise<{ id: string }> {
 }
 
 export function getBackupFile(id: string): Promise<Blob> {
-  return request<Blob>(`/api/backups/${id}/file`, {}, 2, (res) => res.blob())
+  return request(`/api/backups/${id}/file`, {}, 2, (res) => res.blob())
 }
 
 export function importBackup(file: File): Promise<{ id: string }> {

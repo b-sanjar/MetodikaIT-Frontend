@@ -129,6 +129,12 @@ export default function JournalPage() {
     [classesQuery.data, user],
   )
   const schedule = useSchedule().data
+  // Opened directly, the page knows the class being taught only once the timetable has come.
+  const [scheduleSeen, setScheduleSeen] = useState(schedule !== null)
+  if (schedule && !scheduleSeen) {
+    setScheduleSeen(true)
+    setClassId(journalClassToOpen(user))
+  }
   const nowClassId = teachingNow(schedule, user, useNow())?.slot.classId
   const activeClass = availableClasses.find((c) => c.id === classId) ?? availableClasses[0]
   const classLabel = activeClass ? classLabelOf(activeClass) : ''

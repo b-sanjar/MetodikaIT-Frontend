@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import * as api from '../services/api'
+import { onRefresh } from '../services/connection'
 import type { JournalBoard, SessionUser } from '../types'
 import { teachingNow } from '../utils/timetable'
 import { knownSchedule } from './useSchedule'
@@ -50,7 +51,10 @@ export function prefetchBoard(classId: string, quarter: number, schoolYear: numb
 /** Applies a local change to a cached board; `key` pins it to the board the change was made on. */
 export function updateBoard(key: string, fn: (board: JournalBoard) => JournalBoard): void {
   const data = boards.get(key)?.data
-  if (data) write(key, { data: fn(data) })
+  if (!data) return
+  const changed = fn(data)
+  write(key, { data: changed })
+  api.keepJournalBoard(changed)
 }
 
 /** Forgets every board, e.g. after a student moved between classes. */
@@ -65,7 +69,9 @@ export function useJournalBoard(classId: string | undefined, quarter: number, sc
   const key = classId ? boardKey(classId, quarter, schoolYear) : ''
 
   useEffect(() => {
-    if (classId) loadBoard(classId, quarter, schoolYear)
+    if (!classId) return
+    loadBoard(classId, quarter, schoolYear)
+    return onRefresh(() => loadBoard(classId, quarter, schoolYear))
   }, [classId, quarter, schoolYear])
 
   const entry = key ? boards.get(key) : undefined

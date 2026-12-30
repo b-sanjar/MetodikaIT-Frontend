@@ -1,0 +1,22 @@
+{
+  "id": "/parents",
+  "name": "Farzandim kundaligi",
+  "short_name": "Kundalik",
+  "description": "Farzandingizning baholari, davomati va yutuqlari",
+  "lang": "uz",
+  "dir": "ltr",
+  "start_url": "/parents",
+  "scope": "/parents",
+  "display": "standalone",
+  "background_color": "#11163b",
+  "theme_color": "#11163b",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/pwa/phone-parents.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Farzandim kundaligi" }
+  ]
+}

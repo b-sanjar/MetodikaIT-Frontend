@@ -1,37 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { QuarterProvider } from './context/QuarterContext'
-import { subscribeServerStatus } from './services/api'
 import AuthLayout from './layouts/AuthLayout'
 import MainLayout from './layouts/MainLayout'
 import ErrorBoundary from './components/ErrorBoundary'
-import { Spinner } from './components/States'
-import { LoaderCircle } from 'lucide-react'
-
-// Floating indicator for Render cold start
-function ServerColdStartBanner() {
-  const [waking, setWaking] = useState(false)
-
-  useEffect(() => {
-    return subscribeServerStatus((isWaking) => {
-      setWaking(isWaking)
-    })
-  }, [])
-
-  if (!waking) return null
-
-  return (
-    <div
-      role="status"
-      className="fixed inset-x-4 bottom-18 z-50 flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-800 shadow-(--shadow-sheet) sm:right-4 sm:left-auto sm:max-w-sm lg:bottom-4 dark:border-edge dark:bg-surface-2 dark:text-gray-100"
-    >
-      <LoaderCircle size={18} className="shrink-0 animate-spin text-primary-600 dark:text-primary-300" aria-hidden />
-      <span>Server ishga tushmoqda. Bu bir daqiqagacha vaqt olishi mumkin, sahifani yopmang.</span>
-    </div>
-  )
-}
+import Notices from './components/Notices'
 
 // Lazy-loaded pages
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -52,29 +27,25 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const ParentPortalPage = lazy(() => import('./pages/ParentPortalPage'))
 
-function SuspenseFallback() {
+/** The picture index.html opens with stays until there is a page to show. */
+function Boot() {
   return (
-    <div className="grid min-h-screen place-items-center">
-      <Spinner />
+    <div role="status" aria-label="Yuklanmoqda" className="boot">
+      <img src="/pwa/icon-192.png" alt="" />
     </div>
   )
 }
 
 function RequireAuth() {
   const { user, ready } = useAuth()
-  if (!ready)
-    return (
-      <div className="grid min-h-screen place-items-center">
-        <Spinner />
-      </div>
-    )
+  if (!ready) return <Boot />
   if (!user) return <Navigate to="/login" replace />
   return <Outlet />
 }
 
 function RedirectIfAuthed() {
   const { user, ready } = useAuth()
-  if (!ready) return null
+  if (!ready) return <Boot />
   if (user) return <Navigate to="/" replace />
   return <Outlet />
 }
@@ -120,9 +91,9 @@ export default function App() {
       <AuthProvider>
         <QuarterProvider>
           <BrowserRouter>
-            <ServerColdStartBanner />
+            <Notices />
             <ErrorBoundary>
-              <Suspense fallback={<SuspenseFallback />}>
+              <Suspense fallback={<Boot />}>
                 <Routes>
               {/* Parent Portal */}
               <Route path="/parents" element={<ParentPortalPage />} />

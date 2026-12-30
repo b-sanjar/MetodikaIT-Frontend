@@ -24,6 +24,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import Avatar from '../components/Avatar'
 import Brand from '../components/Brand'
+import InstallApp from '../components/InstallApp'
 import { PageFoot } from '../components/Panorama'
 import QuickSearch from '../components/QuickSearch'
 import { PageState, Spinner } from '../components/States'
@@ -117,6 +118,12 @@ function Account({ onLogout, onNavigate, rail }: { onLogout: () => void; onNavig
   const { user } = useAuth()
   return (
     <div className="border-t border-night-edge px-3 pt-3">
+      <InstallApp
+        className={cn(
+          'mb-2 flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl bg-gold px-3.5 text-[15px] font-bold text-gold-ink transition-colors hover:bg-[#ffd06a]',
+          rail && 'justify-center [&>span]:sr-only',
+        )}
+      />
       <Link
         to="/profile"
         onClick={onNavigate}
@@ -253,7 +260,7 @@ export default function MainLayout() {
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menyu">
           <div className="animate-fade absolute inset-0 bg-gray-950/55" onClick={() => setDrawer(false)} aria-hidden />
-          <aside className="night animate-drawer absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col pt-4 pb-3">
+          <aside className="night animate-drawer absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             <div className="mb-4 flex items-center justify-between pr-3 pl-5 text-white">
               <Brand />
               <button ref={closeButton} type="button" onClick={() => setDrawer(false)} aria-label="Menyuni yopish" className={NIGHT_BUTTON}>
@@ -280,7 +287,7 @@ export default function MainLayout() {
         </span>
       </header>
 
-      <main className="relative isolate overflow-x-clip lg:min-h-screen px-4 pt-5 pb-24 sm:px-6 lg:ml-(--menu) lg:px-6 lg:pt-7 lg:pb-8 print:m-0 print:p-0">
+      <main className="relative isolate overflow-x-clip lg:min-h-screen px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:ml-(--menu) lg:px-6 lg:pt-7 lg:pb-8 print:m-0 print:p-0">
         <PageFoot section={section} />
         <div key={pathname} className="page-in mx-auto max-w-[120rem]">
           <Suspense
@@ -297,7 +304,7 @@ export default function MainLayout() {
 
       <nav
         aria-label="Asosiy bo‘limlar"
-        className="night fixed inset-x-0 bottom-0 z-20 flex pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+        className="night fixed inset-x-0 bottom-0 z-20 flex pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden print:hidden"
       >
         {tabs.map(({ to, label, icon: Icon, end }) => (
           <NavLink

@@ -43,7 +43,7 @@ export default function SchedulePage() {
   const today = weekdayOf(now)
 
   // 'all', 'mine', a class id or a teacher id
-  const [filter, setFilter] = useState(isAdmin ? 'all' : 'mine')
+  const [filter, setFilter] = useState(user?.role === 'teacher' ? 'mine' : 'all')
   const [day, setDay] = useState(today > 6 ? 1 : today)
   const [form, setForm] = useState<Partial<ScheduleSlot> | null>(null)
   const [bellsOpen, setBellsOpen] = useState(false)
@@ -211,7 +211,7 @@ export default function SchedulePage() {
       >
         <div className="flex flex-col gap-3 text-gray-900 lg:flex-row lg:items-center xl:pl-6">
           <Select aria-label="Kimning jadvali" value={filter} onChange={(e) => setFilter(e.target.value)} className="lg:w-64!">
-            {isAdmin ? <option value="all">Butun maktab</option> : <option value="mine">Mening darslarim</option>}
+            {user?.role === 'teacher' ? <option value="mine">Mening darslarim</option> : <option value="all">Butun maktab</option>}
             <optgroup label="Sinflar">
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>

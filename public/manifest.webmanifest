@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "Maktab Metodikasi",
+  "short_name": "Metodika",
+  "description": "Dars, baho va davomat bitta joyda",
+  "lang": "uz",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#11163b",
+  "theme_color": "#11163b",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Jurnal", "url": "/journal", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Jadval", "url": "/schedule", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Darslar", "url": "/lessons", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/pwa/phone-home.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Bosh sahifa" },
+    { "src": "/pwa/phone-journal.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Jurnal" },
+    { "src": "/pwa/phone-schedule.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Dars jadvali" },
+    { "src": "/pwa/wide-home.webp", "sizes": "1536x864", "type": "image/webp", "form_factor": "wide", "label": "Bosh sahifa" },
+    { "src": "/pwa/wide-journal.webp", "sizes": "1536x864", "type": "image/webp", "form_factor": "wide", "label": "Jurnal" }
+  ]
+}
