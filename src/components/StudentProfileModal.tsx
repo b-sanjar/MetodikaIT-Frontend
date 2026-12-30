@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRightLeft, Check, Copy, Link2 } from 'lucide-react'
+import { ArrowRightLeft, Check, Copy, Link2, Printer } from 'lucide-react'
 import * as api from '../services/api'
 import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../context/AuthContext'
@@ -10,9 +10,11 @@ import Button from './Button'
 import { Field, Select } from './Field'
 import Modal from './Modal'
 import PointsDelta from './PointsDelta'
+import ReportModal from './report/ReportModal'
 import StudentQuarterChart from './StudentQuarterChart'
 import { formatDateShort } from '../utils/format'
-import type { BadgeDef, ClassGroup, Student } from '../types'
+import { teachesClass } from '../utils/access'
+import type { BadgeDef, Student } from '../types'
 
 interface Props {
   student: Student | null
@@ -36,7 +38,8 @@ export default function StudentProfileModal({
   const { user, isAdmin } = useAuth()
   const [currentStudent, setCurrentStudent] = useState<Student | null>(student)
   const [transferOpen, setTransferOpen] = useState(false)
-  const [allClasses, setAllClasses] = useState<ClassGroup[]>([])
+  const [reportOpen, setReportOpen] = useState(false)
+  const allClasses = useFetch(() => api.getClasses()).data ?? []
   const [selectedNewClassId, setSelectedNewClassId] = useState(student?.classId || '')
   const [transferring, setTransferring] = useState(false)
   const [transferError, setTransferError] = useState<string | null>(null)
@@ -70,11 +73,10 @@ export default function StudentProfileModal({
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const openTransfer = async () => {
+  const openTransfer = () => {
     setTransferOpen(true)
     setTransferError(null)
     setSelectedNewClassId(activeStudent.classId)
-    if (allClasses.length === 0) setAllClasses(await api.getClasses().catch(() => []))
   }
 
   const handleTransfer = async () => {
@@ -138,6 +140,11 @@ export default function StudentProfileModal({
                 {copiedLink ? 'Nusxalandi' : 'Portal havolasini nusxalash'}
               </Button>
             </>
+          )}
+          {assignedClass && teachesClass(user, assignedClass) && (
+            <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
+              <Printer size={14} aria-hidden /> Hisobotni chop etish
+            </Button>
           )}
           {(isAdmin || user?.role === 'teacher') && (
             <Button variant="outline" size="sm" onClick={openTransfer}>
@@ -235,6 +242,16 @@ export default function StudentProfileModal({
           </div>
         </div>
       </Modal>
+
+      {reportOpen && assignedClass && (
+        <ReportModal
+          klass={assignedClass}
+          quarter={quarter}
+          schoolYear={schoolYear}
+          studentId={activeStudent.id}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </Modal>
   )
 }

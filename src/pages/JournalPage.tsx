@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, CalendarPlus, Check, Clock3, Crown, Download, FileCheck, RefreshCw, X } from 'lucide-react'
+import { AlertCircle, CalendarPlus, Check, Clock3, Crown, Download, FileCheck, Printer, RefreshCw, X } from 'lucide-react'
 import * as api from '../services/api'
 import { QUARTER_NAMES } from '../data/curriculum'
 import { useFetch } from '../hooks/useFetch'
@@ -27,6 +27,7 @@ import YearGradesTable from '../components/journal/YearGradesTable'
 import CellEditor, { type CellTarget, type CellValues } from '../components/journal/CellEditor'
 import JournalGrid, { type QuickMark } from '../components/journal/JournalGrid'
 import type { StudentQuarterGrade } from '../components/journal/grades'
+import ReportModal from '../components/report/ReportModal'
 import LessonFormModal, { type LessonFormValues } from '../components/journal/LessonFormModal'
 import QuarterGradeModal from '../components/journal/QuarterGradeModal'
 import { Field, Select } from '../components/Field'
@@ -39,7 +40,7 @@ import { cn } from '../utils/cn'
 import { downloadJournal } from '../utils/journalCsv'
 import { cellPoints } from '../utils/points'
 import { teachingNow } from '../utils/timetable'
-import { computeQuarterGrade } from '../utils/quarterGrade'
+import { boardSubjects, studentQuarterGrades } from '../utils/quarterReport'
 import type { BadgeDef, JournalBoard, JournalColumn, JournalEntry, Student } from '../types'
 
 const SUBJECT_KEY = 'mit:journal_subject'
@@ -110,6 +111,8 @@ export default function JournalPage() {
   const [inspect, setInspect] = useState<Student | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
+  const [reportOpen, setReportOpen] = useState(false)
+
   const [leaderModal, setLeaderModal] = useState(false)
   const [leaderId, setLeaderId] = useState('')
   const [leaderBusy, setLeaderBusy] = useState(false)
@@ -153,24 +156,11 @@ export default function JournalPage() {
   const canGrade = !isPastYear && !!activeClass && teachesClass(user, activeClass)
   const canManageLeader = isAdmin || (user?.role === 'teacher' && activeClass?.teacherId === user.id)
 
-  // Subjects taught in this grade; a teacher sees their own when they teach any of them here.
-  const subjects = useMemo(() => {
-    if (!data) return []
-    const names = new Map<string, string>()
-    for (const l of data.lessons) names.set(l.subjectId ?? '', l.subjectName || 'Fan')
-    for (const c of [...data.columns, ...data.otherColumns]) {
-      if (!names.has(c.subjectId ?? '')) names.set(c.subjectId ?? '', 'Boshqa fan')
-    }
-    let ids = [...names.keys()]
-    const mine = isAdmin ? [] : ids.filter((id) => (user?.subjectIds || []).includes(id))
-    if (mine.length) ids = mine
-    return ids.map((id) => ({ id, name: names.get(id)! }))
-  }, [data, isAdmin, user])
+  const subjects = useMemo(() => (data ? boardSubjects(data, user) : []), [data, user])
   const activeSubject = subjects.some((s) => s.id === subjectId) ? subjectId : subjects[0]?.id ?? ''
   const ofSubject = (c: { subjectId?: string | null }) => (c.subjectId ?? '') === activeSubject
 
   const columns = useMemo(() => (data?.columns ?? []).filter(ofSubject), [data, activeSubject]) // eslint-disable-line react-hooks/exhaustive-deps
-  const otherColumns = useMemo(() => (data?.otherColumns ?? []).filter(ofSubject), [data, activeSubject]) // eslint-disable-line react-hooks/exhaustive-deps
   // The topic added last comes first
   const quarterLessons = useMemo(
     () =>
@@ -188,20 +178,10 @@ export default function JournalPage() {
   }, [data])
   const entryFor = (studentId: string, columnId: string) => entryMap.get(`${studentId}:${columnId}`)
 
-  const quarterGrades = useMemo(() => {
-    const map = new Map<string, StudentQuarterGrade>()
-    for (const s of data?.students ?? []) {
-      const grade = (c: JournalColumn) => entryMap.get(`${s.id}:${c.id}`)?.grade
-      const cells = [...columns, ...otherColumns].map((c) => ({ grade: grade(c), lessonType: c.lessonType }))
-      map.set(s.id, {
-        computed: computeQuarterGrade(cells),
-        override:
-          data!.quarterGrades.find((g) => g.studentId === s.id && g.subjectId === activeSubject)?.grade ?? null,
-        carried: otherColumns.filter((c) => grade(c)).length,
-      })
-    }
-    return map
-  }, [data, columns, otherColumns, entryMap, activeSubject])
+  const quarterGrades = useMemo(
+    () => (data ? studentQuarterGrades(data, activeSubject) : new Map<string, StudentQuarterGrade>()),
+    [data, activeSubject],
+  )
 
   const selectClass = (id: string) => {
     setClassId(id)
@@ -546,15 +526,24 @@ export default function JournalPage() {
                 )}
               </span>
               {!yearView && columns.length > 0 && (
+                <span className="ml-auto flex flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-semibold text-primary-700 transition-colors hover:bg-primary-100 dark:text-primary-200 dark:hover:bg-white/10"
+                >
+                  <Printer size={16} aria-hidden /> Hisobot
+                </button>
                 <button
                   type="button"
                   onClick={() =>
                     downloadJournal(`${activeClass.grade}-${activeClass.letter} ${quarter}-chorak`, data.students, columns, entryFor, quarterGrades)
                   }
-                  className="ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-semibold text-primary-700 transition-colors hover:bg-primary-100 dark:text-primary-200 dark:hover:bg-white/10"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-semibold text-primary-700 transition-colors hover:bg-primary-100 dark:text-primary-200 dark:hover:bg-white/10"
                 >
                   <Download size={16} aria-hidden /> Excelga yuklash
                 </button>
+                </span>
               )}
               {board.refreshing && (
                 <span className="inline-flex items-center gap-1 text-xs text-gray-400">
@@ -596,7 +585,7 @@ export default function JournalPage() {
                       {isPastYear
                         ? `${schoolYearLabel(schoolYear)} o‘quv yilining ${quarter}-choragida dars o‘tilmagan.`
                         : `${quarter}-chorakda hali dars o‘tilmagan.${canGrade ? ' «Dars o‘tish» tugmasi bilan birinchi ustunni oching.' : ''}`}
-                      {otherColumns.length > 0 &&
+                      {data.otherColumns.some(ofSubject) &&
                         ' Boshqa sinfdan ko‘chib kelgan o‘quvchilarning u yerdagi baholari chorak bahosida hisobga olingan.'}
                     </p>
                   </div>
@@ -745,6 +734,16 @@ export default function JournalPage() {
           badgeDefs={badgeDefs}
           onClose={() => setInspect(null)}
           onStudentUpdated={refreshAfterStudentChange}
+        />
+      )}
+
+      {reportOpen && activeClass && (
+        <ReportModal
+          klass={activeClass}
+          quarter={quarter}
+          schoolYear={schoolYear}
+          subjectId={activeSubject}
+          onClose={() => setReportOpen(false)}
         />
       )}
 

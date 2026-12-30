@@ -851,7 +851,178 @@ body:has(> div > [aria-modal='true']) #root main * {
 /* ---------- Print (lesson plan → "Save as PDF") ---------- */
 /* The on-screen UI is hidden; .print-doc in LessonPage is the whole document. */
 
+/* The quarter report (components/report): A4 pages, shown small in the dialog and printed from the end of <body> */
+.report {
+  color: #161e25;
+  font-size: 10.5pt;
+  line-height: 1.35;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.report .rp-top {
+  display: flex;
+  justify-content: space-between;
+  color: #485662;
+  font-size: 9pt;
+}
+.report h1 {
+  margin: 4mm 0 1mm;
+  font-size: 20pt;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.report .rp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6mm;
+}
+.report .rp-totals {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 5mm 0;
+  border-block: 1.5px solid #4743dd;
+}
+.report .rp-totals div {
+  display: flex;
+  flex-direction: column;
+  padding: 2.5mm 2mm 2.5mm 0;
+}
+.report .rp-totals dd {
+  min-height: 8.5mm;
+  font-size: 17pt;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.report .rp-totals dt {
+  color: #485662;
+  font-size: 8.5pt;
+}
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.report th,
+.report td {
+  padding: 1.1mm 1.5mm;
+  border: 0.5px solid #9fadb9;
+  text-align: center;
+}
+.report .rp-tight {
+  font-size: 9.5pt;
+}
+.report .rp-tight td {
+  padding-block: 0.4mm;
+}
+.report .rp-tight .rp-mark {
+  line-height: 1.2;
+}
+.report th {
+  background: #eef0fd;
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.report .rp-left {
+  text-align: left;
+}
+.report .rp-name {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.report .rp-date {
+  white-space: nowrap;
+}
+.report .rp-mark {
+  display: inline-block;
+  min-width: 6mm;
+  border-radius: 1.2mm;
+  font-weight: 800;
+}
+.report .rp-totals .rp-mark {
+  min-width: 10mm;
+  text-align: center;
+}
+.report .rp-5 {
+  background: #c9f2dc;
+  color: #05603f;
+}
+.report .rp-4 {
+  background: #dcdcff;
+  color: #35309f;
+}
+.report .rp-3 {
+  background: #ffe9b0;
+  color: #7a4300;
+}
+.report .rp-2 {
+  background: #ffd5d5;
+  color: #a01515;
+}
+.report .rp-comment {
+  margin-top: 6mm;
+}
+.report .rp-comment h2 {
+  font-size: 10.5pt;
+  font-weight: 700;
+}
+.report .rp-comment i {
+  display: block;
+  height: 8mm;
+  border-bottom: 0.5px solid #9fadb9;
+}
+.report .rp-signs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 8mm;
+  margin-top: 8mm;
+  font-size: 9pt;
+}
+.report .rp-signs i {
+  display: block;
+  height: 10mm;
+  margin-bottom: 1mm;
+  border-bottom: 0.5px solid #161e25;
+}
+.report .rp-portal {
+  margin-top: 6mm;
+  padding-top: 2.5mm;
+  border-top: 0.5px solid #9fadb9;
+  font-size: 9.5pt;
+}
+.report .rp-comment,
+.report .rp-signs,
+.report .rp-portal,
+.report tr {
+  break-inside: avoid;
+}
+.report-preview {
+  width: 210mm;
+  margin: 0 auto;
+  padding: 12mm 14mm;
+  background: #fff;
+  box-shadow: var(--shadow-sheet);
+  zoom: 0.36;
+}
+@media (min-width: 640px) {
+  .report-preview {
+    zoom: 0.68;
+  }
+}
+
 @media print {
+  body:has(> .report-root) > :not(.report-root) {
+    display: none !important;
+  }
+
+  .report {
+    break-after: page;
+  }
+
+  .report:last-child {
+    break-after: auto;
+  }
+
   @page {
     margin: 12mm 14mm;
   }
