@@ -7,12 +7,9 @@ import { useSchedule } from '../../hooks/useSchedule'
 import type { ClassGroup } from '../../types'
 import { classLabel, classTone } from '../../utils/classes'
 import { cn } from '../../utils/cn'
-import { lessonsOfDay, SCHOOL_DAYS, slotsOf, toMinutes, weekdayOf, type DayLesson } from '../../utils/timetable'
+import { inWords, lessonsOfDay, SCHOOL_DAYS, slotsOf, toMinutes, weekdayOf, type DayLesson } from '../../utils/timetable'
 import Button from '../Button'
 import Card from '../Card'
-
-const inWords = (minutes: number) =>
-  minutes < 60 ? `${minutes} daqiqa` : `${Math.floor(minutes / 60)} soat${minutes % 60 ? ` ${minutes % 60} daqiqa` : ''}`
 
 /** More classes at once than this are counted, not named */
 const MANY = 3

@@ -1,6 +1,9 @@
 import type { BellTime, Schedule, ScheduleSlot, SessionUser } from '../types'
 
-export const SCHOOL_DAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba']
+export const SCHOOL_DAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma']
+
+/** The most lessons a day can have */
+export const MAX_LESSONS = 8
 
 /** 1 Monday … 7 Sunday */
 export const weekdayOf = (date: Date) => date.getDay() || 7
@@ -12,6 +15,32 @@ export const toMinutes = (clock: string) => {
 
 export const toClock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+
+export const inWords = (minutes: number) =>
+  minutes < 60 ? `${minutes} daqiqa` : `${Math.floor(minutes / 60)} soat${minutes % 60 ? ` ${minutes % 60} daqiqa` : ''}`
+
+const minuteOf = (date: Date) => date.getHours() * 60 + date.getMinutes()
+
+/** The lesson hour going on, whether or not the user has a lesson in it */
+export function hourNow(bells: BellTime[], now: Date) {
+  const minute = minuteOf(now)
+  const i = weekdayOf(now) > SCHOOL_DAYS.length ? -1 : bells.findIndex((b) => toMinutes(b.start) <= minute && minute < toMinutes(b.end))
+  if (i < 0) return null
+  const [start, end] = [toMinutes(bells[i].start), toMinutes(bells[i].end)]
+  return { lesson: i + 1, passed: (minute - start) / (end - start), left: end - minute }
+}
+
+/** What the school is doing now, in a few words */
+export function schoolNow(bells: BellTime[], now: Date): string {
+  if (weekdayOf(now) > SCHOOL_DAYS.length) return `Dushanba ${bells[0].start} da boshlanadi`
+  const hour = hourNow(bells, now)
+  if (hour) return `${hour.lesson}-dars, tugashiga ${inWords(hour.left)}`
+  const minute = minuteOf(now)
+  const next = bells.findIndex((b) => toMinutes(b.start) > minute)
+  if (next < 0) return 'Bugungi darslar tugadi'
+  if (next === 0) return `1-dars ${bells[0].start} da boshlanadi`
+  return `Tanaffus, ${next + 1}-dars ${inWords(toMinutes(bells[next].start) - minute)}dan keyin`
+}
 
 /** A teacher's own lessons; an administrator sees everyone's. */
 export function slotsOf(slots: ScheduleSlot[], user: SessionUser | null): ScheduleSlot[] {

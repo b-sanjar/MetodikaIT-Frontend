@@ -1,25 +1,12 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
-import {
-  Atom,
-  BookOpen,
-  Calculator,
-  Code,
-  Dna,
-  FlaskConical,
-  GraduationCap,
-  Landmark,
-  Languages,
-  Layers,
-  Plus,
-  type LucideIcon,
-} from 'lucide-react'
+import { BookOpen, Plus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useFetch } from '../hooks/useFetch'
 import { useSortable, type SortGroups } from '../hooks/useSortable'
 import * as api from '../services/api'
 import type { Subject } from '../types'
 import Button from '../components/Button'
-import Card, { type Tone } from '../components/Card'
+import Card from '../components/Card'
 import DragHandle from '../components/DragHandle'
 import { Field, Input, Select, Textarea } from '../components/Field'
 import Modal from '../components/Modal'
@@ -27,32 +14,7 @@ import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
 import { EmptyState, ErrorState, PageState, Spinner } from '../components/States'
-
-const ICON_MAP: Record<string, LucideIcon> = {
-  Code,
-  Calculator,
-  Atom,
-  BookOpen,
-  Languages,
-  FlaskConical,
-  Dna,
-  Landmark,
-  Layers,
-  GraduationCap,
-}
-
-const COLOR_TONES: Record<string, Tone> = {
-  indigo: 'lapis',
-  emerald: 'green',
-  sky: 'sky',
-  amber: 'gold',
-  blue: 'sky',
-  rose: 'pink',
-  teal: 'teal',
-  orange: 'orange',
-  purple: 'violet',
-  violet: 'violet',
-}
+import { SUBJECT_ICONS, subjectTone } from '../utils/subjects'
 
 interface FormState {
   id?: string
@@ -181,10 +143,10 @@ export default function SubjectsPage() {
           className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4 xl:min-h-[min(calc(100dvh-12rem),42rem)] xl:auto-rows-fr">
           {order.all.map((id, i) => {
             const sub = subjects.find((s) => s.id === id)!
-            const Icon = ICON_MAP[sub.icon] || BookOpen
+            const Icon = SUBJECT_ICONS[sub.icon] || BookOpen
             return (
               <li key={sub.id} {...itemProps(sub.id)} className="tile-in" style={{ '--i': i } as CSSProperties}>
-                <article className={`tile card-hover on-hero group relative isolate flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 tone-${COLOR_TONES[sub.color] ?? 'lapis'}`}>
+                <article className={`tile card-hover on-hero group relative isolate flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 tone-${subjectTone(sub)}`}>
                   <Icon size={150} strokeWidth={1.1} aria-hidden className="absolute -right-6 -bottom-7 -z-10 opacity-20 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-8" />
                   <div className="flex items-start gap-3">
                     <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight font-extrabold">{sub.name}</h2>

@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Plus, X } from 'lucide-react'
 import type { BellTime } from '../../types'
-import { toClock, toMinutes } from '../../utils/timetable'
+import { MAX_LESSONS, toClock, toMinutes } from '../../utils/timetable'
 import Button from '../Button'
 import { Input } from '../Field'
 import Modal from '../Modal'
 
-const MAX_LESSONS = 12
 const DAY_END = 23 * 60 + 59
 
 interface Props {
@@ -90,10 +89,12 @@ export default function BellsModal({ bells, used, onClose, onSave }: Props) {
             )
           })}
         </ol>
-        {times.length < MAX_LESSONS && (
+        {times.length < MAX_LESSONS ? (
           <Button type="button" variant="outline" size="sm" className="self-start" onClick={add}>
             <Plus size={16} aria-hidden /> Yana bir dars
           </Button>
+        ) : (
+          <p className="text-sm text-gray-600 dark:text-gray-300">Bir kunda ko‘pi bilan {MAX_LESSONS} soat dars bo‘ladi.</p>
         )}
         {error && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-300">
