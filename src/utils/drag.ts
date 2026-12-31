@@ -52,8 +52,11 @@ export function startDrag(e: PointerEvent, el: HTMLElement, handlers: DragHandle
       const page = scroller === document.scrollingElement
       const bars = innerWidth < 1024 ? BARS : { top: 0, bottom: 0 }
       const box = page ? { top: bars.top, bottom: innerHeight - bars.bottom } : scroller.getBoundingClientRect()
-      const past = y < box.top + EDGE ? y - box.top - EDGE : y > box.bottom - EDGE ? y - box.bottom + EDGE : 0
-      if (past) scroller.scrollBy(0, Math.max(-18, Math.min(18, past / 4)))
+      // Only towards the edge it is carried to: something taken near the top and pulled down must not scroll up.
+      const past = y < fromY && y < box.top + EDGE ? y - box.top - EDGE : y > fromY && y > box.bottom - EDGE ? y - box.bottom + EDGE : 0
+      // Over a tab that takes the item the page stands still, or the tab would run away.
+      const overTab = document.elementFromPoint(x, y)?.closest('[data-sort-drop]')
+      if (past && !overTab) scroller.scrollBy(0, Math.max(-18, Math.min(18, past / 4)))
     }
     handlers.onFrame(x, y)
     frame = requestAnimationFrame(step)

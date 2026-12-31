@@ -190,7 +190,7 @@ export function PageFoot({ section }: { section: Section }) {
 }
 
 /** The view behind a page title: sky, clouds and one of Samarkand's ensembles in the colours of the section. */
-export default function Panorama({ section, large = false, wide = false, skyOnly = false }: { section: Section; large?: boolean; wide?: boolean; skyOnly?: boolean }) {
+export default function Panorama({ section, large = false, wide = false }: { section: Section; large?: boolean; wide?: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <span className={cn('pn-sun absolute rounded-full', large ? 'top-[14%] right-[16%] h-24 w-24 sm:h-32 sm:w-32' : 'top-[10%] right-[30%] h-16 w-16 sm:h-20 sm:w-20')} />
@@ -207,8 +207,6 @@ export default function Panorama({ section, large = false, wide = false, skyOnly
           <Kite fill="#ff5f8f" className={large ? 'top-[26%] right-[42%] w-8 max-xl:hidden [animation-delay:-2s]' : 'top-[24%] right-[47%] w-5 [animation-delay:-2s]'} />
         </span>
       )}
-      {!skyOnly && (
-      <>
       <svg
         viewBox="0 0 940 200"
         preserveAspectRatio="xMaxYMax meet"
@@ -218,8 +216,6 @@ export default function Panorama({ section, large = false, wide = false, skyOnly
         {VIEWS[section]}
       </svg>
       <span className="pn-ground absolute inset-x-0 bottom-0 h-14" />
-      </>
-      )}
     </div>
   )
 }

@@ -27,7 +27,8 @@ const same = (a: SortGroups, b: SortGroups) => Object.keys(a).every((g) => a[g].
 
 /**
  * Lists put in order by dragging a handle, or by the arrow keys on it; with several groups an item also moves
- * between them. Render `order`, spread `listProps`, `itemProps` and `handleProps` on the elements.
+ * between them. Render `order`, spread `listProps`, `itemProps` and `handleProps` on the elements. A list that is
+ * not on screen can have a tab with `dropProps`: an item dropped on it goes to the end of that list.
  */
 export function useSortable({ groups, onSort, grid = false, ghostClass }: Options) {
   const root = useRef<HTMLElement | null>(null)
@@ -74,7 +75,10 @@ export function useSortable({ groups, onSort, grid = false, ghostClass }: Option
     let current = groups
     let movedAt = 0
 
+    const home = groupOf(groups, id)
     const target = (x: number, y: number): [string, number] | null => {
+      const tab = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-sort-drop]')?.dataset.sortDrop
+      if (tab !== undefined && tab !== home && current[tab]) return [tab, current[tab].filter((i) => i !== id).length]
       const list = [...(root.current?.querySelectorAll<HTMLElement>('[data-sort-group]') ?? [])]
         .filter((el) => el.offsetParent !== null)
         .find((el) => {
@@ -82,14 +86,17 @@ export function useSortable({ groups, onSort, grid = false, ghostClass }: Option
           return x >= box.left && x <= box.right
         })
       const group = list?.dataset.sortGroup
-      if (!list || group === undefined || !current[group]) return null
-      const items = [...list.querySelectorAll<HTMLElement>('[data-sort-id]')]
+      const items = [...(list?.querySelectorAll<HTMLElement>('[data-sort-id]') ?? [])]
+      // Carried off a tab without being dropped on it: back to where it was.
+      const lost = !root.current?.querySelector(`[data-sort-id="${CSS.escape(id)}"]`)
+      const back: [string, number] | null = lost ? [home, groups[home].indexOf(id)] : null
+      if (!list || group === undefined || !current[group]) return back
       if (grid) {
         const over = items.find((el) => {
           const box = el.getBoundingClientRect()
           return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
         })
-        return over ? [group, current[group].indexOf(over.dataset.sortId!)] : null
+        return over ? [group, current[group].indexOf(over.dataset.sortId!)] : back
       }
       // A neighbour gives way once the pointer is a quarter into it. A tall one waits until the dragged item,
       // in its new place, reaches the pointer: otherwise the two would keep swapping.
@@ -159,6 +166,7 @@ export function useSortable({ groups, onSort, grid = false, ghostClass }: Option
     /** On the element that holds all the lists */
     listRef,
     listProps: (group: string) => ({ 'data-sort-group': group }),
+    dropProps: (group: string) => ({ 'data-sort-drop': group }),
     itemProps: (id: string) => ({ 'data-sort-id': id, 'data-dragged': drag?.id === id || undefined }),
     handleProps: (id: string) => ({
       'data-sort-handle': id,

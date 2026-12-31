@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Bell, CalendarPlus, Plus, X } from 'lucide-react'
+import { Bell, CalendarPlus, DoorOpen, GripVertical, Plus, X } from 'lucide-react'
 import * as api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { useFetch } from '../hooks/useFetch'
@@ -18,9 +18,19 @@ import { teachesClass } from '../utils/access'
 import { byClass, classLabel, classTone } from '../utils/classes'
 import { cn } from '../utils/cn'
 import { startDrag } from '../utils/drag'
+import { formatDateShort } from '../utils/format'
 import { SCHOOL_DAYS, slotsOf, toMinutes, weekdayOf } from '../utils/timetable'
 
 const DAYS = SCHOOL_DAYS.map((name, i) => ({ value: i + 1, label: name, short: name.slice(0, 2) }))
+
+/** The date of a weekday in the week of `now` */
+function dateIn(now: Date, weekday: number): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + weekday - weekdayOf(now))
+  return formatDateShort(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)
+}
+
+/** Today and the hour going on */
+const NOW = 'bg-gold text-gold-ink'
 
 interface Cell {
   weekday: number
@@ -89,6 +99,8 @@ export default function SchedulePage() {
   const hours = bells.map((bell, i) => ({ bell, lesson: i + 1 }))
   const minute = now.getHours() * 60 + now.getMinutes()
   const lessonNow = hours.find(({ bell }) => toMinutes(bell.start) <= minute && minute < toMinutes(bell.end))?.lesson
+  const bellNow = lessonNow === undefined ? null : bells[lessonNow - 1]
+  const progress = bellNow ? (minute - toMinutes(bellNow.start)) / (toMinutes(bellNow.end) - toMinutes(bellNow.start)) : 0
   const at = (weekday: number, lesson: number) =>
     shown.filter((s) => s.weekday === weekday && s.lesson === lesson && klassOf(s.classId)).sort((a, b) => byClass(klassOf(a.classId)!, klassOf(b.classId)!))
 
@@ -160,11 +172,11 @@ export default function SchedulePage() {
   const chip = (s: ScheduleSlot, wide = false) => {
     const klass = klassOf(s.classId)!
     const subject = subjectOf(s.subjectId)
-    const details = [
-      severalSubjects && subject ? subject.code || subject.name : '',
-      s.room && `${s.room}-xona`,
-      filter !== 'mine' && s.teacherId !== filter && teachers.length > 1 ? (teacherOf(s.teacherId)?.name.split(' ')[0] ?? '') : '',
+    const about = [
+      severalSubjects && subject ? subject.name : '',
+      filter !== 'mine' && s.teacherId !== filter && teachers.length > 1 ? (teacherOf(s.teacherId)?.name ?? '') : '',
     ].filter(Boolean)
+    const isNow = s.weekday === today && s.lesson === lessonNow
     const editable = mayEdit(s)
     return (
       <button
@@ -176,18 +188,29 @@ export default function SchedulePage() {
         onClick={() => setForm(s)}
         title={[`${classLabel(klass)} sinf`, subject?.name, teacherOf(s.teacherId)?.name, s.room && `${s.room}-xona`].filter(Boolean).join(', ')}
         className={cn(
-          `tone-fill tone-${classTone(klass)} flex min-w-0 flex-1 basis-20 flex-col items-start justify-center rounded-xl px-3 py-2 text-left leading-tight text-white transition-[filter] enabled:cursor-grab enabled:hover:brightness-110`,
+          `tile tone-${classTone(klass)} group/chip relative isolate flex min-w-0 flex-1 basis-20 flex-col justify-center overflow-hidden rounded-xl px-3.5 py-2 text-left leading-tight shadow-none! transition-[filter,box-shadow] enabled:cursor-grab enabled:hover:brightness-110`,
+          isNow && 'ring-3 ring-gold',
           !wide && 'touch-none select-none',
           wide && 'enabled:cursor-pointer',
         )}
       >
-        <span className="font-display text-lg font-extrabold">{classLabel(klass)}</span>
-        {details.length > 0 && <span className="max-w-full truncate text-[13px]">{details.join(', ')}</span>}
+        <span className="flex w-full items-center justify-between gap-2">
+          <span className="font-display text-[19px] font-extrabold">{classLabel(klass)}</span>
+          {s.room && (
+            <span className="flex min-w-0 items-center gap-1 text-[13px] font-semibold text-white/95">
+              <DoorOpen size={14} aria-hidden className="shrink-0 lg:max-xl:hidden" /> <span className="truncate">{s.room}</span>
+            </span>
+          )}
+        </span>
+        {about.length > 0 && <span className="mt-0.5 max-w-full truncate text-[13px] text-white/90">{about.join(', ')}</span>}
+        {isNow && (
+          <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-black/25" title="Dars ketmoqda">
+            <span className="block h-full rounded-full bg-gold" style={{ width: `${progress * 100}%` }} />
+          </span>
+        )}
       </button>
     )
   }
-
-  const weekTotal = shown.length
 
   return (
     <div className="lg:-mb-8 lg:flex lg:min-h-[calc(100dvh-1.75rem)] lg:flex-col">
@@ -230,7 +253,7 @@ export default function SchedulePage() {
             )}
           </Select>
           <Segmented className="lg:hidden" label="Kun" value={day} onChange={setDay} options={DAYS} />
-          <p className="text-sm text-white/90 max-lg:hidden">Haftasiga {weekTotal} ta dars</p>
+          <p className="text-sm text-white/90 max-lg:hidden">Haftasiga {shown.length} ta dars</p>
         </div>
       </PageHeader>
 
@@ -256,10 +279,10 @@ export default function SchedulePage() {
                 const lessons = at(day, lesson)
                 const isNow = day === today && lesson === lessonNow
                 return (
-                  <li key={lesson} className={cn('flex min-h-18 items-stretch gap-3 p-3', isNow && 'bg-[color-mix(in_srgb,var(--tone)_12%,transparent)]')}>
-                    <div className="flex w-16 shrink-0 flex-col justify-center leading-tight">
-                      <span className="font-display text-lg font-extrabold text-gray-900 dark:text-white">{lesson}-dars</span>
-                      <span className="text-[13px] text-gray-500 dark:text-gray-400">{isNow ? 'hozir' : bell.start}</span>
+                  <li key={lesson} className={cn('flex min-h-18 items-stretch gap-3 p-3', isNow && 'bg-gold/12')}>
+                    <div className={cn('flex w-14 shrink-0 flex-col items-center justify-center rounded-xl leading-tight', isNow ? NOW : 'bg-gray-100 text-gray-900 dark:bg-surface-2 dark:text-white')}>
+                      <span className="font-display text-xl font-extrabold">{lesson}</span>
+                      <span className={cn('text-[13px]', !isNow && 'text-gray-600 dark:text-gray-300')}>{isNow ? 'hozir' : bell.start}</span>
                     </div>
                     <div className="flex min-w-0 flex-1 flex-wrap gap-2">
                       {lessons.map((s) => chip(s, true))}
@@ -287,39 +310,43 @@ export default function SchedulePage() {
           <Card className="-mx-6 flex flex-1 flex-col overflow-hidden rounded-none! rounded-t-2xl! max-lg:hidden">
             {canTeach && myClasses.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-2.5 dark:border-edge">
-                <span className="mr-1 text-sm text-gray-600 dark:text-gray-300">Sinfni ushlab, katakka tashlang:</span>
+                <span className="mr-1 text-sm text-gray-600 dark:text-gray-300">Sinfni ushlab, katakka tashlang</span>
                 {myClasses.map((c) => (
                   <span
                     key={c.id}
                     data-dragged={draggedId === c.id || undefined}
                     onPointerDown={(e) => drag(e, c.id, (cell) => dropClass(c, cell))}
-                    className={`tone-fill tone-${classTone(c)} cursor-grab touch-none rounded-lg px-3 py-1.5 font-bold text-white select-none hover:brightness-110`}
+                    className={`tone-fill tone-${classTone(c)} flex h-9 cursor-grab touch-none items-center gap-1 rounded-lg pr-3 pl-1.5 font-bold text-white select-none hover:brightness-110`}
                   >
-                    {classLabel(c)}
+                    <GripVertical size={15} aria-hidden className="opacity-75" /> {classLabel(c)}
                   </span>
                 ))}
               </div>
             )}
-            <table className="h-full w-full flex-1 table-fixed border-collapse">
+            <table className="h-full w-full flex-1 table-fixed border-separate border-spacing-1.5 p-1.5">
               <thead>
                 <tr>
-                  <th className="w-24 border-b border-gray-200 dark:border-edge">
+                  <th className="w-20">
                     <span className="sr-only">Dars soati</span>
                   </th>
-                  {SCHOOL_DAYS.map((name, i) => {
-                    const count = shown.filter((s) => s.weekday === i + 1).length
+                  {DAYS.map(({ value: weekday, label }) => {
+                    const count = shown.filter((s) => s.weekday === weekday).length
+                    const isToday = weekday === today
                     return (
                       <th
-                        key={name}
+                        key={weekday}
                         scope="col"
-                        aria-current={i + 1 === today ? 'date' : undefined}
+                        aria-current={isToday ? 'date' : undefined}
                         className={cn(
-                          'h-12 border-b border-l border-gray-200 px-3 text-left font-bold text-gray-900 dark:border-edge dark:text-white',
-                          i + 1 === today && 'bg-[color-mix(in_srgb,var(--tone)_22%,transparent)]',
+                          'h-14 rounded-xl px-3.5 text-left leading-tight',
+                          isToday ? NOW : 'bg-gray-100 text-gray-900 dark:bg-surface-2 dark:text-white',
                         )}
                       >
-                        {name}
-                        <span className="float-right text-[13px] font-medium text-gray-500 dark:text-gray-400">{count ? `${count} ta` : ''}</span>
+                        <span className="block font-display text-base font-bold">{label}</span>
+                        <span className={cn('block truncate text-[13px] font-medium', isToday ? 'text-gold-ink/85' : 'text-gray-600 dark:text-gray-300')}>
+                          {dateIn(now, weekday)}
+                          {count > 0 && <span className="max-xl:hidden">, {count} ta dars</span>}
+                        </span>
                       </th>
                     )
                   })}
@@ -328,10 +355,18 @@ export default function SchedulePage() {
               <tbody>
                 {hours.map(({ bell, lesson }) => (
                   <tr key={lesson} className="h-20">
-                    <th scope="row" className="border-b border-gray-200 px-3 text-left leading-tight dark:border-edge">
-                      <span className="block font-display text-2xl font-extrabold text-gray-900 dark:text-white">{lesson}</span>
-                      <span className="text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">
-                        {bell.start}–{bell.end}
+                    <th
+                      scope="row"
+                      className={cn(
+                        'rounded-xl text-center leading-tight',
+                        lesson === lessonNow ? NOW : 'bg-gray-100 text-gray-900 dark:bg-surface-2 dark:text-white',
+                      )}
+                    >
+                      <span className="block font-display text-2xl font-extrabold">{lesson}</span>
+                      <span className={cn('block text-xs font-medium', lesson !== lessonNow && 'text-gray-600 dark:text-gray-300')}>
+                        {bell.start}
+                        <br />
+                        {bell.end}
                       </span>
                     </th>
                     {DAYS.map(({ value: weekday, label }) => {
@@ -343,13 +378,14 @@ export default function SchedulePage() {
                           data-cell-day={weekday}
                           data-cell-lesson={lesson}
                           className={cn(
-                            'group/cell relative h-px border-b border-l border-gray-200 p-1.5 transition-colors dark:border-edge',
-                            weekday === today && 'bg-[color-mix(in_srgb,var(--tone)_7%,transparent)]',
-                            weekday === today && lesson === lessonNow && 'bg-[color-mix(in_srgb,var(--tone)_26%,transparent)]!',
-                            isOver && 'bg-primary-100! shadow-[inset_0_0_0_2px_var(--color-primary-500)] dark:bg-primary-400/25!',
+                            'group/cell relative h-px rounded-xl transition-colors',
+                            !lessons.length &&
+                              (weekday === today ? 'bg-gold/14 dark:bg-gold/8' : 'bg-gray-50 dark:bg-white/3'),
+                            draggedId && !lessons.length && 'shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--tone)_35%,transparent)]',
+                            isOver && 'bg-primary-100! shadow-[inset_0_0_0_2.5px_var(--color-primary-500)]! dark:bg-primary-400/25!',
                           )}
                         >
-                          <div className="flex h-full min-h-16 flex-wrap items-stretch gap-1.5">
+                          <div className={cn('flex h-full min-h-17 flex-wrap items-stretch gap-1.5', isOver && lessons.length > 0 && 'p-1.5')}>
                             {lessons.map((s) => chip(s))}
                             {canTeach && !draggedId && (!lessons.length || filter === 'all') && (
                               <button
@@ -359,11 +395,11 @@ export default function SchedulePage() {
                                 className={cn(
                                   'flex cursor-pointer items-center justify-center opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100',
                                   lessons.length
-                                    ? 'absolute top-2.5 right-2.5 h-7 w-7 rounded-full bg-white text-gray-800 shadow-card'
-                                    : 'flex-1 rounded-xl text-gray-400 hover:bg-gray-200/70 dark:hover:bg-white/10',
+                                    ? 'absolute -top-1.5 -right-1.5 z-10 h-7 w-7 rounded-full bg-white text-gray-800 shadow-lift'
+                                    : 'tone-text flex-1 rounded-xl hover:bg-[color-mix(in_srgb,var(--tone)_16%,transparent)]',
                                 )}
                               >
-                                <Plus size={18} aria-hidden />
+                                <Plus size={lessons.length ? 17 : 22} aria-hidden />
                               </button>
                             )}
                           </div>

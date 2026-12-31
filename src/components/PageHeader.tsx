@@ -17,16 +17,14 @@ interface Props {
   large?: boolean
   /** Work pages: on a wide screen the filters share the title's line */
   compact?: boolean
-  /** On a wide screen the page paints its own sky */
-  ownSky?: boolean
 }
 
 /** The page title on its section's view of Samarkand. The first card overlaps the foot of the picture. */
-export default function PageHeader({ title, subtitle, actions, back, children, large, compact, ownSky }: Props) {
+export default function PageHeader({ title, subtitle, actions, back, children, large, compact }: Props) {
   const section = sectionOf(useLocation().pathname)
   return (
     <header className={cn('on-hero relative text-white', compact ? 'mb-4' : 'mb-5 sm:mb-6')}>
-      <div aria-hidden data-time={large ? dayTime() : undefined} className={cn('sky hero-bleed absolute -top-5 -bottom-20 -z-10 lg:-top-7', ownSky && 'xl:hidden')}>
+      <div aria-hidden data-time={large ? dayTime() : undefined} className="sky hero-bleed absolute -top-5 -bottom-20 -z-10 lg:-top-7">
         <Panorama section={section} large={large} />
       </div>
       {back && (

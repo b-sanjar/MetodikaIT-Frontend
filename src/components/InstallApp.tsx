@@ -20,6 +20,27 @@ const STEPS = {
   ],
 }
 
+/** What to press where the browser cannot ask by itself */
+export function InstallSteps({ way, open, onClose }: { way: keyof typeof STEPS; open: boolean; onClose: () => void }) {
+  return (
+    <Modal open={open} size="sm" title="Ilovani o‘rnatish" onClose={onClose}>
+      <ol className="flex flex-col gap-4">
+        {STEPS[way].map(({ icon: Icon, text }, i) => (
+          <li key={i} className="flex items-start gap-3.5 text-[15px] text-gray-700 dark:text-gray-200">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-200">
+              <Icon size={20} aria-hidden />
+            </span>
+            <span className="pt-1.5">{text}</span>
+          </li>
+        ))}
+      </ol>
+      <Button className="mt-6 w-full" onClick={onClose}>
+        Tushunarli
+      </Button>
+    </Modal>
+  )
+}
+
 /** Puts the app on the home screen; shows nothing where it is installed already or cannot be. */
 export default function InstallApp({ className, label = 'Ilovani o‘rnatish' }: { className: string; label?: string }) {
   const { install: way } = useSyncExternalStore(subscribePwa, pwaState)
@@ -31,23 +52,7 @@ export default function InstallApp({ className, label = 'Ilovani o‘rnatish' }:
       <button type="button" onClick={() => (way === 'prompt' ? install() : setOpen(true))} title={label} className={className}>
         <MonitorDown size={18} aria-hidden className="shrink-0" /> <span>{label}</span>
       </button>
-      {way !== 'prompt' && (
-        <Modal open={open} size="sm" title="Ilovani o‘rnatish" onClose={() => setOpen(false)}>
-          <ol className="flex flex-col gap-4">
-            {STEPS[way].map(({ icon: Icon, text }, i) => (
-              <li key={i} className="flex items-start gap-3.5 text-[15px] text-gray-700 dark:text-gray-200">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-200">
-                  <Icon size={20} aria-hidden />
-                </span>
-                <span className="pt-1.5">{text}</span>
-              </li>
-            ))}
-          </ol>
-          <Button className="mt-6 w-full" onClick={() => setOpen(false)}>
-            Tushunarli
-          </Button>
-        </Modal>
-      )}
+      {way !== 'prompt' && <InstallSteps way={way} open={open} onClose={() => setOpen(false)} />}
     </>
   )
 }

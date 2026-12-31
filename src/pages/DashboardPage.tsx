@@ -9,7 +9,7 @@ import ActivityCalendar from '../components/ActivityCalendar'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import ClassBadge from '../components/ClassBadge'
-import ClassOverviewCard from '../components/ClassOverviewCard'
+import ClassTiles from '../components/ClassTiles'
 import Num from '../components/Num'
 import PageHeader from '../components/PageHeader'
 import RankGem from '../components/RankGem'
@@ -27,6 +27,9 @@ import { dayTime } from '../utils/sections'
 const H2 = 'star-title font-display text-lg font-bold text-gray-900 dark:text-white'
 const QUARTERS = ['I', 'II', 'III', 'IV']
 const GRADES = [5, 4, 3, 2] as const
+/** Beside the other panels the list scrolls and holds more; under them it is a short one */
+const TOP = 30
+const TOP_SHORT = 10
 const GREETINGS = { dawn: 'Xayrli tong', day: 'Assalomu alaykum', sunset: 'Xayrli kech', night: 'Xayrli kech' }
 
 const REASONS = {
@@ -71,7 +74,6 @@ export default function DashboardPage() {
 
   const today = todayISO()
   const { week, recent, activity } = data.overview
-  const sum = (key: 'lessons' | 'grades' | 'absences') => activity.reduce((n, d) => n + d[key], 0)
   const attention = data.overview.attention.flatMap((a) => {
     const student = data.students.find((s) => s.id === a.studentId)
     return student ? [{ ...a, student, klass: data.classes.find((c) => c.id === a.classId) }] : []
@@ -79,7 +81,7 @@ export default function DashboardPage() {
   const overviewOf = (id: string) => data.overview.classes.find((c) => c.classId === id)
   const classIds = new Set(myClasses.map((c) => c.id))
   const students = isTeacher ? data.students.filter((s) => classIds.has(s.classId)) : data.students
-  const top = students.filter((s) => s.points > 0).sort((a, b) => b.points - a.points).slice(0, 10)
+  const top = students.filter((s) => s.points > 0).sort((a, b) => b.points - a.points).slice(0, TOP)
   const graded = myClasses.filter((c) => Object.values(overviewOf(c.id)?.counts ?? {}).some((n) => n > 0))
 
   const counters = isTeacher
@@ -126,11 +128,11 @@ export default function DashboardPage() {
             <li key={label}>
               <Link
                 to={to}
-                className="flex items-center gap-3 rounded-xl bg-[color-mix(in_srgb,var(--sky-1)_78%,transparent)] py-2 pr-4 pl-3 transition-colors hover:bg-(--sky-1)"
+                className="flex items-center gap-3 rounded-xl whitespace-nowrap max-sm:gap-2 bg-[color-mix(in_srgb,var(--sky-1)_78%,transparent)] py-2 pr-4 pl-3 transition-colors hover:bg-(--sky-1)"
               >
                 <Icon size={20} className="text-gold" aria-hidden />
                 <Num value={value} className="num-white text-2xl" />
-                <span className="text-sm">{label}</span>
+                <span className="text-sm max-sm:text-[13px]">{label}</span>
               </Link>
             </li>
           ))}
@@ -140,17 +142,7 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-4 sm:gap-5">
         <TodayLessons classes={myClasses} heldToday={data.overview.heldToday} />
         {myClasses.length > 0 ? (
-          <ul className="flex flex-wrap gap-3 sm:gap-4">
-            {myClasses.map((c, i) => (
-              <li key={c.id} className="tile-in min-w-0 flex-[1_1_9.5rem] sm:flex-[1_1_13rem]" style={{ '--i': i } as CSSProperties}>
-                <ClassOverviewCard
-                  klass={c}
-                  studentCount={data.students.filter((s) => s.classId === c.id).length}
-                  overview={overviewOf(c.id)}
-                />
-              </li>
-            ))}
-          </ul>
+          <ClassTiles classes={myClasses} students={data.students} overview={data.overview} quarterName={`${QUARTERS[quarter - 1]} chorak`} />
         ) : (
           <Card>
             <EmptyState
@@ -228,7 +220,7 @@ export default function DashboardPage() {
                   const counts = overviewOf(c.id)!.counts
                   const total = GRADES.reduce((sum, g) => sum + counts[g], 0)
                   return (
-                    <li key={c.id} className="flex max-h-20 min-h-9 flex-1 items-center gap-3">
+                    <li key={c.id} className="flex max-h-28 min-h-9 flex-1 items-center gap-3">
                       <span className="w-14 shrink-0 font-bold text-gray-900 dark:text-white">{classLabel(c)}</span>
                       <span
                         role="img"
@@ -257,7 +249,12 @@ export default function DashboardPage() {
             )}
           </Card>
 
-          <section className="stage on-hero relative isolate overflow-hidden rounded-xl p-5 text-white lg:max-2xl:order-last lg:max-2xl:col-span-2 2xl:row-span-2">
+          <section
+            className={cn(
+              'stage on-hero relative isolate flex flex-col overflow-hidden rounded-xl p-5 text-white lg:max-2xl:order-last lg:max-2xl:col-span-2',
+              top.length > 0 && '2xl:row-span-2 2xl:min-h-120',
+            )}
+          >
             <Stars count={14} />
             <div className="relative flex items-baseline justify-between gap-3">
               <h2 className="font-display text-lg font-bold">Faol o‘quvchilar</h2>
@@ -268,47 +265,50 @@ export default function DashboardPage() {
             {top.length === 0 ? (
               <p className="relative py-6 text-sm text-white/85">O‘quvchilar jurnalda baho olgach, shu yerda ko‘rinadi.</p>
             ) : (
-              <ol className="relative mt-3 flex flex-col gap-1 lg:max-2xl:grid lg:max-2xl:grid-cols-2">
-                {top.map((s, i) => {
-                  const klass = data.classes.find((c) => c.id === s.classId)
-                  const rank = rankFor(s.points)
-                  return (
-                    <li key={s.id} className="medal-in" style={{ '--i': i, '--glow': rank.gem[1] } as CSSProperties}>
-                      <Link
-                        to={`/students?student=${s.id}`}
-                        className={cn(
-                          'medal flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/14',
-                          i === 0 && 'bg-white/12',
-                        )}
-                      >
-                        <span className="w-4 shrink-0 text-center text-sm font-bold tabular-nums">{i + 1}</span>
-                        <span className="relative">
-                          <span aria-hidden className="medal-glow absolute -inset-2 rounded-full" />
-                          <RankGem rank={rank} size={i === 0 ? 46 : 36} alive={i === 0} className="medal-tilt" />
-                        </span>
-                        <span className="min-w-0 flex-1 leading-tight">
-                          <span className="block truncate text-sm font-semibold">{s.name}</span>
-                          <span className="text-[13px] text-white/80">
-                            {klass ? `${classLabel(klass)} sinf, ` : ''}
-                            <span className="lit font-semibold">{rank.name.toLowerCase()}</span>
+              // As tall as the panels beside it, whatever they hold; the rest of the list scrolls
+              <div className="relative mt-3 2xl:min-h-0 2xl:flex-1">
+                <ol className="-mx-2 flex flex-col gap-1 lg:max-2xl:grid lg:max-2xl:grid-cols-2 2xl:absolute 2xl:inset-0 2xl:overflow-y-auto">
+                  {top.map((s, i) => {
+                    const klass = data.classes.find((c) => c.id === s.classId)
+                    const rank = rankFor(s.points)
+                    return (
+                      <li key={s.id} className={cn('medal-in', i >= TOP_SHORT && 'max-2xl:hidden')} style={{ '--i': i, '--glow': rank.gem[1] } as CSSProperties}>
+                        <Link
+                          to={`/students?student=${s.id}`}
+                          className={cn(
+                            'medal flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/14',
+                            i === 0 && 'bg-white/12',
+                          )}
+                        >
+                          <span className="w-4 shrink-0 text-center text-sm font-bold tabular-nums">{i + 1}</span>
+                          <span className="relative">
+                            <span aria-hidden className="medal-glow absolute -inset-2 rounded-full" />
+                            <RankGem rank={rank} size={i === 0 ? 46 : 36} alive={i === 0} className="medal-tilt" />
                           </span>
-                        </span>
-                        <Num value={s.points} className="num-gold text-xl" />
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ol>
+                          <span className="min-w-0 flex-1 leading-tight">
+                            <span className="block truncate text-sm font-semibold">{s.name}</span>
+                            <span className="block truncate text-[13px] text-white/80">
+                              {klass ? `${classLabel(klass)}, ` : ''}
+                              <span className="lit font-semibold">{rank.name.toLowerCase()}</span>
+                            </span>
+                          </span>
+                          <Num value={s.points} className="num-gold text-xl" />
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
             )}
           </section>
 
           {activity.length > 0 && (
             <Card className="tone-teal p-5">
-              <h2 className={H2}>Chorak kundaligi</h2>
+              <h2 className={H2}>Dars kalendari</h2>
               <p className="mt-0.5 mb-3 text-[13px] text-gray-500 dark:text-gray-400">
-                {sum('lessons')} dars, {sum('grades')} baho, {sum('absences')} marta kelmagan
+                Bo‘yalgan kunda dars o‘tilgan, har nuqta bitta dars. Kunni bossangiz, natijasi chiqadi.
               </p>
-              <ActivityCalendar days={activity} />
+              <ActivityCalendar key={quarter} days={activity} />
             </Card>
           )}
 

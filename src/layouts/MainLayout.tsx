@@ -3,16 +3,15 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   BookOpen,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   DatabaseBackup,
   GraduationCap,
   Layers,
   LayoutDashboard,
-  LogOut,
   Menu,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   School,
   Search,
   Sun,
@@ -20,14 +19,13 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
-import Avatar from '../components/Avatar'
-import Brand from '../components/Brand'
-import InstallApp from '../components/InstallApp'
+import AccountMenu from '../components/AccountMenu'
+import Brand, { BrandMark } from '../components/Brand'
 import { PageFoot } from '../components/Panorama'
 import QuickSearch from '../components/QuickSearch'
 import { PageState, Spinner } from '../components/States'
+import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
 import { cn } from '../utils/cn'
 import { loadSchedule } from '../hooks/useSchedule'
 import { sectionOf } from '../utils/sections'
@@ -74,7 +72,7 @@ function followPointer(e: PointerEvent) {
 /** `rail` shows icons only, with the names as tooltips. */
 function Nav({ onNavigate, rail }: { onNavigate?: () => void; rail?: boolean }) {
   return (
-    <nav className="flex flex-col gap-1 px-3" aria-label="Bo‘limlar">
+    <nav className={cn('flex flex-col gap-1 px-3', rail && 'items-center')} aria-label="Bo‘limlar">
       {useNavItems().map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
@@ -85,13 +83,13 @@ function Nav({ onNavigate, rail }: { onNavigate?: () => void; rail?: boolean }) 
           data-section={sectionOf(to)}
           className={({ isActive }) =>
             cn(
-              'group flex h-12 items-center gap-3 rounded-xl text-[15px] font-semibold transition-colors duration-150',
-              rail ? 'justify-center' : 'px-1.5',
-              isActive ? 'bg-white/10 text-white' : 'text-night-ink hover:bg-white/6 hover:text-white',
+              'group flex items-center gap-3 rounded-xl text-[15px] font-semibold transition-colors duration-150',
+              rail ? 'h-11 w-11' : 'h-12 px-1.5',
+              isActive ? cn('text-white', !rail && 'bg-white/10') : 'text-night-ink hover:bg-white/8 hover:text-white',
             )
           }
         >
-          <span className="nav-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+          <span className={cn('nav-icon flex shrink-0 items-center justify-center', rail ? 'h-11 w-11 rounded-xl' : 'h-9 w-9 rounded-lg')}>
             <Icon size={20} aria-hidden />
           </span>
           <span className={cn(rail && 'sr-only')}>{label}</span>
@@ -113,43 +111,6 @@ function ThemeButton({ className }: { className?: string }) {
 
 const NIGHT_BUTTON =
   'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-night-ink transition-colors hover:bg-white/10 hover:text-white'
-
-function Account({ onLogout, onNavigate, rail }: { onLogout: () => void; onNavigate?: () => void; rail?: boolean }) {
-  const { user } = useAuth()
-  return (
-    <div className="border-t border-night-edge px-3 pt-3">
-      <InstallApp
-        className={cn(
-          'mb-2 flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl bg-gold px-3.5 text-[15px] font-bold text-gold-ink transition-colors hover:bg-[#ffd06a]',
-          rail && 'justify-center [&>span]:sr-only',
-        )}
-      />
-      <Link
-        to="/profile"
-        onClick={onNavigate}
-        className={cn('flex items-center gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-white/10', rail && 'justify-center')}
-        title="Profil"
-      >
-        <Avatar name={user?.name ?? '?'} photo={user?.photo} size="sm" />
-        <span className={cn('min-w-0 leading-tight', rail && 'sr-only')}>
-          <span className="block truncate text-sm font-semibold text-white">{user?.name}</span>
-          <span className="block truncate text-xs text-night-ink/80">{user?.title}</span>
-        </span>
-      </Link>
-      <div className={cn('mt-1 flex items-center justify-between', rail && 'flex-col')}>
-        <ThemeButton className={NIGHT_BUTTON} />
-        <button
-          type="button"
-          onClick={onLogout}
-          title={rail ? 'Chiqish' : undefined}
-          className="flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-night-ink transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <span className={cn(rail && 'sr-only')}>Chiqish</span> <LogOut size={16} aria-hidden />
-        </button>
-      </div>
-    </div>
-  )
-}
 
 export default function MainLayout() {
   const { logout } = useAuth()
@@ -218,34 +179,36 @@ export default function MainLayout() {
   const items = useNavItems()
   const tabs = items.filter((n) => PHONE_TABS.includes(n.to))
 
+  // The grades are tabs of one page: moving between them must not start it anew.
+  const view = /^\/lessons\/\d+$/.test(pathname) ? 'grades' : pathname
+
   return (
     <div
       className="min-h-screen bg-paper text-gray-900 dark:text-gray-100"
       style={{ '--menu': rail ? '5rem' : '15rem' } as CSSProperties}
     >
       <aside className="night fixed inset-y-0 left-0 z-30 hidden w-(--menu) flex-col pt-4 pb-3 lg:flex print:hidden">
-        <div className={cn('mb-4 flex items-center px-4 text-white', rail ? 'flex-col gap-2' : 'justify-between')}>
-          <Link to="/" title="Bosh sahifa" className={cn(rail && 'w-9 overflow-hidden')}>
-            <Brand />
-          </Link>
-          <button
-            type="button"
-            onClick={toggleRail}
-            aria-expanded={!rail}
-            aria-label={rail ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'}
-            title={rail ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'}
-            className={cn(NIGHT_BUTTON, !rail && '-mr-2')}
-          >
-            {rail ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
-          </button>
-        </div>
+        <Link to="/" title="Bosh sahifa" className={cn('mb-4 flex h-11 items-center text-white', rail ? 'justify-center' : 'px-4.5')}>
+          {rail ? <BrandMark className="h-10 w-10" /> : <Brand />}
+        </Link>
+        {/* On the edge, so it stays in one place whether the menu is open or folded */}
+        <button
+          type="button"
+          onClick={toggleRail}
+          aria-expanded={!rail}
+          aria-label={rail ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'}
+          title={rail ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'}
+          className="absolute top-5.5 -right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-night bg-night-2 text-white transition-colors hover:bg-primary-600"
+        >
+          {rail ? <ChevronRight size={17} aria-hidden /> : <ChevronLeft size={17} aria-hidden />}
+        </button>
         <button
           type="button"
           onClick={() => setSearching(true)}
           title={rail ? 'Qidirish (Ctrl K)' : undefined}
           className={cn(
-            'mx-3 mb-3 flex h-11 cursor-pointer items-center gap-3 rounded-xl bg-white/8 text-[15px] font-semibold text-night-ink transition-colors hover:bg-white/14 hover:text-white',
-            rail ? 'justify-center' : 'px-3.5',
+            'mb-3 flex h-11 shrink-0 cursor-pointer items-center gap-3 rounded-xl bg-white/8 text-[15px] font-semibold text-night-ink transition-colors hover:bg-white/14 hover:text-white',
+            rail ? 'w-11 justify-center self-center' : 'mx-3 px-3.5',
           )}
         >
           <Search size={20} aria-hidden /> <span className={cn(rail && 'sr-only')}>Qidirish</span>
@@ -254,7 +217,7 @@ export default function MainLayout() {
         <div className="flex-1 overflow-y-auto">
           <Nav rail={rail} />
         </div>
-        <Account onLogout={onLogout} rail={rail} />
+        <AccountMenu onLogout={onLogout} rail={rail} />
       </aside>
 
       {drawer && (
@@ -270,7 +233,7 @@ export default function MainLayout() {
             <div className="flex-1 overflow-y-auto">
               <Nav onNavigate={() => setDrawer(false)} />
             </div>
-            <Account onLogout={onLogout} onNavigate={() => setDrawer(false)} />
+            <AccountMenu onLogout={onLogout} onNavigate={() => setDrawer(false)} />
           </aside>
         </div>
       )}
@@ -289,7 +252,7 @@ export default function MainLayout() {
 
       <main className="relative isolate overflow-x-clip lg:min-h-screen px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:ml-(--menu) lg:px-6 lg:pt-7 lg:pb-8 print:m-0 print:p-0">
         <PageFoot section={section} />
-        <div key={pathname} className="page-in mx-auto max-w-[120rem]">
+        <div key={view} className="page-in mx-auto max-w-[120rem]">
           <Suspense
             fallback={
               <PageState>
